@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=OREZ Control Centre
+GenericName=Quick toggles
+Comment=Wi-Fi, Bluetooth, night light, Creator Mode, volume and OREZ tools in one panel
+Exec=orez-control
+Icon=preferences-system
+Terminal=false
+Categories=System;Settings;
+StartupNotify=false
+X-KDE-Shortcuts=Meta+A

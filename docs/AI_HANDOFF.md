@@ -1,5 +1,11 @@
 # OREZ OS — Verified Development Handoff
 
+## OREZ Experience 2.0, stage 4 — 3 December 2026 (package built; stage 3 NOT yet confirmed installed)
+
+- Adds `orez-control` (PySide6 Control Centre: Wi-Fi via nmcli, Bluetooth via bluetoothctl, night light via kwinrc NightColor, Creator Mode = performance power profile + sleep inhibitor + baloo suspended, volume via wpctl, launch tiles for Screenshot, Pulse, Rescue, Settings; shortcut Meta+A; no background process, exits on Close/Esc). First run now also pins `orez-control.desktop`.
+- Evidence (container): offscreen render to PNG; Creator Mode on/off exercised (inhibitor process started and stopped). Wi-Fi, Bluetooth, night light and volume commands are NOT exercised anywhere yet.
+- The owner's report file was still the 19:19 stage 2 one when this was built, so stage 3 steps (wallpaper, floating panel) remain unverified.
+
 ## OREZ Experience 2.0, stage 3 — 3 December 2026 (package built; stage 2 confirmed installed on the owner's PC)
 
 - Hardware evidence for stage 2 (owner's report 19:19 IST and the owner's word "success"): `orez-experience 2.0.0~stage2-1` installed, effective SDDM autologin user none, `orez-pulse` running, wallet fix started. Userspace boot time read 32.7 s against 10.9 s before; cause not investigated.
