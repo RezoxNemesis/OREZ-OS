@@ -43,13 +43,22 @@ def creator_set(on):
         except Exception: pass
         if have('powerprofilesctl'): run(['powerprofilesctl', 'set', 'balanced'])
         if have('balooctl6'): run(['balooctl6', 'resume'])
+def look_get():
+    if not have('plasma-apply-colorscheme'): return None
+    cur = out(['kreadconfig6', '--file', 'kdeglobals', '--group', 'General', '--key', 'ColorScheme']) if have('kreadconfig6') else ''
+    return cur in ('OREZInk', 'BreezeDark')
+def look_set(on):
+    schemes = out(['plasma-apply-colorscheme', '--list-schemes'])
+    dark = 'OREZInk' if 'OREZInk' in schemes else 'BreezeDark'; light = 'OREZPaper' if 'OREZPaper' in schemes else 'BreezeLight'
+    run(['plasma-apply-colorscheme', dark if on else light])
+    if have('plasma-apply-desktoptheme'): run(['plasma-apply-desktoptheme', 'breeze-dark' if on else 'breeze-light'])
 def vol_get():
     s = out(['wpctl', 'get-volume', '@DEFAULT_AUDIO_SINK@']) if have('wpctl') else ''
     try: return int(float(s.split()[1]) * 100)
     except Exception: return None
 def vol_set(v): run(['wpctl', 'set-volume', '-l', '1.0', '@DEFAULT_AUDIO_SINK@', f'{v}%'])
 
-TOGGLES = [('Wi-Fi', wifi_get, wifi_set), ('Bluetooth', bt_get, bt_set), ('Night light', night_get, night_set), ('Creator Mode', creator_get, creator_set)]
+TOGGLES = [('Wi-Fi', wifi_get, wifi_set), ('Bluetooth', bt_get, bt_set), ('Night light', night_get, night_set), ('Creator Mode', creator_get, creator_set), ('Dark look', look_get, look_set)]
 ACTIONS = [('Screenshot', ['orez-screenshot', 'full']), ('System status', ['orez-pulse', '--show']), ('Rescue', ['orez-rescue']), ('Settings', ['systemsettings'])]
 CSS = """
 QWidget#root{background:#10141f;border:1px solid #2c3757;border-radius:18px}
@@ -72,20 +81,20 @@ class Centre(QWidget):
         for i, (name, getter, setter) in enumerate(TOGGLES):
             b = QPushButton(name); b.clicked.connect(lambda _=False, i=i: self.toggle(i)); g.addWidget(b, i // 2, i % 2); self.btns.append(b)
         for j, (name, cmd) in enumerate(ACTIONS):
-            b = QPushButton(name); b.clicked.connect(lambda _=False, c=cmd: (spawn(c), self.hide())); g.addWidget(b, 2 + j // 2, j % 2)
+            b = QPushButton(name); b.clicked.connect(lambda _=False, c=cmd: (spawn(c), self.hide())); g.addWidget(b, 3 + j // 2, j % 2)
             if not have(cmd[0]): b.setProperty('na', True); b.setEnabled(False)
         v.addLayout(g)
         h = QHBoxLayout(); self.vl = QLabel('Volume'); h.addWidget(self.vl); self.sl = QSlider(Qt.Horizontal); self.sl.setRange(0, 100); self.sl.valueChanged.connect(self.vol); h.addWidget(self.sl, 1); v.addLayout(h)
         cb = QPushButton('Close'); cb.clicked.connect(lambda: (self.hide(), QApplication.quit())); v.addWidget(cb)
         s = QLabel('Creator Mode: full performance, no sleep, file indexing paused.'); s.setObjectName('sub'); s.setWordWrap(True); v.addWidget(s)
-        self.setStyleSheet(CSS); self.resize(380, 450); self.refresh()
+        self.setStyleSheet(CSS); self.resize(380, 520); self.refresh()
     def refresh(self):
         for b, (name, getter, _) in zip(self.btns, TOGGLES):
             st = getter(); b.setProperty('on', bool(st)); b.setProperty('na', st is None); b.setEnabled(st is not None)
             b.setText(f"{name}\n{'unavailable' if st is None else 'On' if st else 'Off'}"); b.style().unpolish(b); b.style().polish(b)
         vv = vol_get(); self.sl.blockSignals(True); self.sl.setEnabled(vv is not None); self.sl.setValue(vv or 0); self.sl.blockSignals(False); self.vl.setText(f"Volume  {vv if vv is not None else '–'}")
     def toggle(self, i):
-        name, getter, setter = TOGGLES[i]; setter(not getter()); QTimer.singleShot(700, self.refresh)
+        name, getter, setter = TOGGLES[i]; setter(not getter()); QTimer.singleShot(900, self.refresh)
     def vol(self, v): vol_set(v); self.vl.setText(f'Volume  {v}')
     def keyPressEvent(self, e):
         if e.key() == Qt.Key_Escape: self.hide(); QApplication.quit()

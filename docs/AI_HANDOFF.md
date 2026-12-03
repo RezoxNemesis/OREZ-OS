@@ -1,5 +1,12 @@
 # OREZ OS — Verified Development Handoff
 
+## OREZ Experience 2.0, stage 5 — 3 December 2026 (package built)
+
+- Hardware evidence (owner's desktop screenshot, 19:50 IST): bottom panel is floating, an OREZ wallpaper (Neon Horizon) is set, the Pulse tray icon and the screenshot launcher are visible. The panel still uses a light Plasma style, the `orez-settings` launcher shows a blank icon (`preferences-system` missing from the active icon theme), and no Control Centre launcher is visible, so stage 4 was probably not installed.
+- Stage 5 adds own SVG icons (`orez-control`, `orez-screenshot`, `orez-pulse`, `orez-rescue` in hicolor/scalable/apps), a "Dark look" tile in the Control Centre (`plasma-apply-colorscheme` OREZInk/BreezeDark and `plasma-apply-desktoptheme breeze-dark`, reversible), and a first-run step that applies the dark look and pins the Control Centre. First run no longer changes the wallpaper.
+- Evidence (container): icons rendered through QtSvg; Control Centre rendered offscreen. NOT verified on hardware: the plasma-apply-* commands on Plasma 6.6.7, the icon lookup.
+- Known issue outside this package: `orez-shell`'s `orez-settings.desktop` uses an icon the active theme lacks.
+
 ## OREZ Experience 2.0, stage 4 — 3 December 2026 (package built; stage 3 NOT yet confirmed installed)
 
 - Adds `orez-control` (PySide6 Control Centre: Wi-Fi via nmcli, Bluetooth via bluetoothctl, night light via kwinrc NightColor, Creator Mode = performance power profile + sleep inhibitor + baloo suspended, volume via wpctl, launch tiles for Screenshot, Pulse, Rescue, Settings; shortcut Meta+A; no background process, exits on Close/Esc). First run now also pins `orez-control.desktop`.

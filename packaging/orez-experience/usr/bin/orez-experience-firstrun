@@ -1,14 +1,16 @@
 #!/bin/bash
 # Runs once per user after OREZ Experience is installed, and only does anything if the owner says yes.
 set -u
-mark="${XDG_CONFIG_HOME:-$HOME/.config}/orez/experience-2.0-stage4.done"
+mark="${XDG_CONFIG_HOME:-$HOME/.config}/orez/experience-2.0-stage5.done"
 [ -e "$mark" ] && [ "${1:-}" != "--again" ] && exit 0
 sleep 12
 command -v kdialog >/dev/null 2>&1 || exit 0
-kdialog --title "OREZ Update 2.0 (stage 4)" --yesno "OREZ Update 2.0, stage 4 is installed.\n\n• 15 new OREZ wallpapers, including 5 Shadow Warrior specials (right-click the desktop → Configure Desktop and Wallpaper to choose)\n• Floating bottom bar\n• OREZ Control Centre button for the bar (also Meta+A)\n\nApply the Shadow Warrior wallpaper and the floating bar, and add the Control Centre button now? You can change both back in the desktop and panel settings." || { mkdir -p "$(dirname "$mark")"; echo declined > "$mark"; exit 0; }
-js='var ps=panels();var n=0;for(var i=0;i<ps.length;i++){var ws=ps[i].widgets();for(var j=0;j<ws.length;j++){var w=ws[j];if(w.type=="org.kde.plasma.icontasks"||w.type=="org.kde.plasma.taskmanager"){w.currentConfigGroup=["General"];var l=String(w.readConfig("launchers",""));if(l.indexOf("orez-screenshot")<0){if(l==""){l="preferred://filemanager,preferred://browser";}w.writeConfig("launchers",l+",applications:orez-screenshot.desktop");n++;}l=String(w.readConfig("launchers",""));if(l.indexOf("orez-control")<0){w.writeConfig("launchers",l+",applications:orez-control.desktop");n++;}w.reloadConfig();}}}var ds=desktops();for(var d=0;d<ds.length;d++){ds[d].wallpaperPlugin="org.kde.image";ds[d].currentConfigGroup=["Wallpaper","org.kde.image","General"];ds[d].writeConfig("Image","file:///usr/share/wallpapers/OREZ-ShadowWarrior/");ds[d].reloadConfig();}for(var i2=0;i2<ps.length;i2++){if(ps[i2].location=="bottom"){try{ps[i2].floating=true;}catch(e){}}}print(n);'
+kdialog --title "OREZ Update 2.0 (stage 5)" --yesno "OREZ Update 2.0, stage 5 is installed.\n\n• Dark look for the bar, menus and windows, to match the new wallpapers\n• OREZ Control Centre button for the bar (also Meta+A), with a Dark look switch\n• New OREZ icons\n\nSwitch to the dark look and add the Control Centre button now? Your wallpaper is not changed." || { mkdir -p "$(dirname "$mark")"; echo declined > "$mark"; exit 0; }
+js='var ps=panels();var n=0;for(var i=0;i<ps.length;i++){var ws=ps[i].widgets();for(var j=0;j<ws.length;j++){var w=ws[j];if(w.type=="org.kde.plasma.icontasks"||w.type=="org.kde.plasma.taskmanager"){w.currentConfigGroup=["General"];var l=String(w.readConfig("launchers",""));if(l.indexOf("orez-screenshot")<0){if(l==""){l="preferred://filemanager,preferred://browser";}w.writeConfig("launchers",l+",applications:orez-screenshot.desktop");n++;}l=String(w.readConfig("launchers",""));if(l.indexOf("orez-control")<0){w.writeConfig("launchers",l+",applications:orez-control.desktop");n++;}w.reloadConfig();}}}for(var i2=0;i2<ps.length;i2++){if(ps[i2].location=="bottom"){try{ps[i2].floating=true;}catch(e){}}}print(n);'
 res="no qdbus"
 for q in qdbus6 qdbus-qt6 qdbus; do if command -v "$q" >/dev/null 2>&1; then res="$("$q" org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "$js" 2>&1)"; break; fi; done
+sch="$(plasma-apply-colorscheme --list-schemes 2>/dev/null)"; case "$sch" in *OREZInk*) plasma-apply-colorscheme OREZInk >/dev/null 2>&1;; *) plasma-apply-colorscheme BreezeDark >/dev/null 2>&1;; esac
+plasma-apply-desktoptheme breeze-dark >/dev/null 2>&1
 report="$(orez-doctor 2>/dev/null)"
 printf '\n===== firstrun =====\npanel_script_result=%s\n' "$res" >> "$report" 2>/dev/null
 mkdir -p "$(dirname "$mark")"; echo "done $(date '+%F %T') panel=$res" > "$mark"
