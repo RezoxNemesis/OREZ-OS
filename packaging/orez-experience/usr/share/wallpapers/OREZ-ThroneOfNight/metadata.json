@@ -1,0 +1,12 @@
+{
+ "KPlugin": {
+  "Id": "OREZ-ThroneOfNight",
+  "Name": "OREZ Throne of Night",
+  "Authors": [
+   {
+    "Name": "RezoxNemesis (generated with ChatGPT for OREZ OS)"
+   }
+  ],
+  "License": "Owner"
+ }
+}

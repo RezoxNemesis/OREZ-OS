@@ -1,0 +1,12 @@
+{
+ "KPlugin": {
+  "Id": "OREZ-Daylight",
+  "Name": "OREZ Daylight",
+  "Authors": [
+   {
+    "Name": "RezoxNemesis (generated with ChatGPT for OREZ OS)"
+   }
+  ],
+  "License": "Owner"
+ }
+}

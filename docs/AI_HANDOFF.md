@@ -1,5 +1,12 @@
 # OREZ OS — Verified Development Handoff
 
+## OREZ Experience 2.0, stage 3 — 3 December 2026 (package built; stage 2 confirmed installed on the owner's PC)
+
+- Hardware evidence for stage 2 (owner's report 19:19 IST and the owner's word "success"): `orez-experience 2.0.0~stage2-1` installed, effective SDDM autologin user none, `orez-pulse` running, wallet fix started. Userspace boot time read 32.7 s against 10.9 s before; cause not investigated.
+- Stage 3 adds 15 wallpapers under `/usr/share/wallpapers/OREZ-*` (ten abstract/scenic, five "Shadow Warrior" specials requested by the owner; all generated in ChatGPT on the owner's account, 1536x1024 upscaled to 1920x1280) and an owner-confirmed first-run step that sets the Shadow Warrior wallpaper and `floating=true` on the bottom panel through Plasma scripting. Stage 3 first run does not repeat the wallet fix.
+- NOT verified on hardware: the wallpaper script, the panel `floating` property.
+- Still to do from the owner's list: bar/launcher/Control Centre redesign, icon customisation, window mini-mode and layouts, YouTube pop-out players, Scenes, Update Centre, Creator Mode, identity pass (boot/login), CPU fan sensor (nct6687), Pulse placement next to the tray.
+
 ## OREZ Experience 2.0, stage 2 — 3 December 2026 (package built; stage 1 confirmed installed on the owner's PC)
 
 - Hardware evidence for stage 1 (owner's `orez-report.txt`, 19:08 IST): OREZ OS 0.2, kernel 7.0.0-44, Plasma 6.6.7 Wayland, `orez-experience 2.0.0~stage1-1` and `orez-shell 0.2.0-1` installed, `sysrq=244`, panel script returned 1 and `applications:orez-screenshot.desktop` is in the task manager launchers. Screenshot capture and the rescue shortcut themselves are not yet confirmed by the owner.

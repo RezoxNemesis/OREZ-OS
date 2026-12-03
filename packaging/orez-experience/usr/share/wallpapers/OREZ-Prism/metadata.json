@@ -1,0 +1,12 @@
+{
+ "KPlugin": {
+  "Id": "OREZ-Prism",
+  "Name": "OREZ Prism",
+  "Authors": [
+   {
+    "Name": "RezoxNemesis (generated with ChatGPT for OREZ OS)"
+   }
+  ],
+  "License": "Owner"
+ }
+}

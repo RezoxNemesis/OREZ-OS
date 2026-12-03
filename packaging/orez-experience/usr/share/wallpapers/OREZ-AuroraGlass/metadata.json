@@ -1,0 +1,12 @@
+{
+ "KPlugin": {
+  "Id": "OREZ-AuroraGlass",
+  "Name": "OREZ Aurora Glass",
+  "Authors": [
+   {
+    "Name": "RezoxNemesis (generated with ChatGPT for OREZ OS)"
+   }
+  ],
+  "License": "Owner"
+ }
+}

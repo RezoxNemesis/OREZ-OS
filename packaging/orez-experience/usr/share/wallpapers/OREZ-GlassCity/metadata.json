@@ -1,0 +1,12 @@
+{
+ "KPlugin": {
+  "Id": "OREZ-GlassCity",
+  "Name": "OREZ Glass City",
+  "Authors": [
+   {
+    "Name": "RezoxNemesis (generated with ChatGPT for OREZ OS)"
+   }
+  ],
+  "License": "Owner"
+ }
+}

@@ -1,0 +1,12 @@
+{
+ "KPlugin": {
+  "Id": "OREZ-DuelAtDawn",
+  "Name": "OREZ Duel at Dawn",
+  "Authors": [
+   {
+    "Name": "RezoxNemesis (generated with ChatGPT for OREZ OS)"
+   }
+  ],
+  "License": "Owner"
+ }
+}

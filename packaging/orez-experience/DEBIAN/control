@@ -1,12 +1,12 @@
 Package: orez-experience
-Version: 2.0.0~stage2-1
+Version: 2.0.0~stage3-1
 Section: kde
 Priority: optional
 Architecture: all
 Maintainer: RezoxNemesis <owner@orez.invalid>
 Depends: bash, procps, python3, python3-pyside6.qtwidgets, kde-spectacle | spectacle, xdg-user-dirs, kdialog
 Recommends: wl-clipboard, libnotify-bin, lm-sensors
-Description: OREZ Update 2.0 stage 2: screenshot, rescue key, Pulse, wallet fix
+Description: OREZ Update 2.0 stage 3: wallpapers, floating bar, Pulse, rescue
  One-click full-screen screenshot for the bottom bar (saved to
  Pictures/Screenshots and copied to the clipboard), the OREZ Rescue key
  (Meta+Ctrl+Backspace closes the heaviest app and brings the desktop back),

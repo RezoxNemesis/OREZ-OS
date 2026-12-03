@@ -1,0 +1,12 @@
+{
+ "KPlugin": {
+  "Id": "OREZ-ShadowArmy",
+  "Name": "OREZ Shadow Army",
+  "Authors": [
+   {
+    "Name": "RezoxNemesis (generated with ChatGPT for OREZ OS)"
+   }
+  ],
+  "License": "Owner"
+ }
+}

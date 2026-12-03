@@ -1,0 +1,12 @@
+{
+ "KPlugin": {
+  "Id": "OREZ-NeonHorizon",
+  "Name": "OREZ Neon Horizon",
+  "Authors": [
+   {
+    "Name": "RezoxNemesis (generated with ChatGPT for OREZ OS)"
+   }
+  ],
+  "License": "Owner"
+ }
+}
