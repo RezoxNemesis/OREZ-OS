@@ -1,5 +1,13 @@
 # OREZ OS — Verified Development Handoff
 
+## OREZ Experience 2.0, stage 2 — 3 December 2026 (package built; stage 1 confirmed installed on the owner's PC)
+
+- Hardware evidence for stage 1 (owner's `orez-report.txt`, 19:08 IST): OREZ OS 0.2, kernel 7.0.0-44, Plasma 6.6.7 Wayland, `orez-experience 2.0.0~stage1-1` and `orez-shell 0.2.0-1` installed, `sysrq=244`, panel script returned 1 and `applications:orez-screenshot.desktop` is in the task manager launchers. Screenshot capture and the rescue shortcut themselves are not yet confirmed by the owner.
+- Wallet finding: SDDM `[Autologin]` has a user set (two blocks), `pam_kwallet5.so` lines and `libpam-kwallet5` are present, wallet is `kdewallet.kwl` + `.salt`. Cause of the prompts: automatic login gives PAM no password to unlock the wallet.
+- Stage 2 adds: `/etc/sddm.conf.d/zz-orez-login.conf` (autologin off) plus a postinst edit of `/etc/sddm.conf` if it holds `[Autologin]` (backup `/etc/sddm.conf.orez-backup`); `orez-wallet-fix` (owner-confirmed; calls `org.kde.KWallet.changePassword` so the owner sets the wallet password equal to the login password; wallet contents kept); `orez-pulse` (PySide6 tray app: CPU, GPU, memory, VRAM, temperatures, fans, power with green/amber/red bars; polls only while open; autostart toggle and Quit in its menu).
+- Sensor facts: GPU via `nvidia-smi` (power is real); CPU temperature via `k10temp`; no motherboard fan sensor is exposed (B550M PRO-VDH WIFI needs an out-of-tree nct6687 driver, not shipped); CPU and whole-PC power are estimates.
+- Evidence (container): scripts `bash -n`; sddm.conf rewrite tested on a sample; Pulse rendered offscreen to PNG. NOT verified on hardware: Pulse tray icon and window placement on Wayland, the changePassword dialog, login after autologin is off.
+
 ## OREZ Experience 2.0, stage 1 — 3 December 2026 (source implemented, package built, NOT hardware tested)
 
 Owner request (3 Dec 2026): a big desktop update for the running PC: no KDE Wallet prompts, a one-click screenshot button in the bottom bar, a freeze-rescue key, a live system monitor in the tray popup, new wallpapers, icon customisation, better window handling.

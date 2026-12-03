@@ -18,6 +18,8 @@ echo "-- wallet packages"; dpkg-query -W -f='${Package} ${Version}\n' '*kwallet*
 echo "-- pam modules"; ls /usr/lib/x86_64-linux-gnu/security/ 2>/dev/null | grep -i kwallet
 echo "-- wallet files"; ls -la "$HOME/.local/share/kwalletd" 2>/dev/null | awk '{print $5, $9}'
 echo "-- kwalletrc"; cat "$HOME/.config/kwalletrc" 2>/dev/null
+echo "-- sddm files"; grep -lsE "^\[Autologin\]" /etc/sddm.conf /etc/sddm.conf.d/* /usr/lib/sddm/sddm.conf.d/* 2>/dev/null; echo "-- effective autologin user set: $(awk '/^\[/{s=($0=="[Autologin]")} s&&/^User=./{f=FILENAME} END{print f?f:"none"}' /etc/sddm.conf.d/* /etc/sddm.conf 2>/dev/null)"
+echo "-- pulse running: $(pgrep -fc "orez/pulse.py")"; echo "-- wallet fix: $(cat "$HOME/.config/orez/wallet-fix.started" 2>/dev/null)"
 sec "tools"; for t in spectacle wl-copy xclip notify-send kdialog qdbus6 qdbus sensors nvidia-smi kstatsviewer earlyoom; do printf '%s=%s\n' "$t" "$(command -v $t 2>/dev/null || echo missing)"; done
 sec "gpu"; have nvidia-smi && nvidia-smi --query-gpu=name,driver_version,utilization.gpu,memory.used,memory.total,temperature.gpu,power.draw,fan.speed --format=csv 2>&1
 sec "hwmon"; for h in /sys/class/hwmon/hwmon*; do [ -e "$h/name" ] && echo "$(basename "$h") $(cat "$h/name") fans=$(ls "$h" 2>/dev/null | grep -c '^fan[0-9]*_input') temps=$(ls "$h" 2>/dev/null | grep -c '^temp[0-9]*_input') power=$(ls "$h" 2>/dev/null | grep -c '^power[0-9]*_')"; done

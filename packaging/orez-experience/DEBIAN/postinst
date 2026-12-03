@@ -3,5 +3,10 @@ set -e
 if [ "$1" = configure ]; then
   sysctl -q -p /etc/sysctl.d/60-orez-rescue.conf >/dev/null 2>&1 || true
   command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database -q /usr/share/applications || true
+  # /etc/sddm.conf is read after sddm.conf.d and would win, so switch automatic login off there too (backup kept).
+  if [ -f /etc/sddm.conf ] && grep -q '^\[Autologin\]' /etc/sddm.conf && [ ! -e /etc/sddm.conf.orez-backup ]; then
+    cp -p /etc/sddm.conf /etc/sddm.conf.orez-backup
+    awk '/^\[/{s=($0=="[Autologin]")} s&&/^User=/{print "User=";next} {print}' /etc/sddm.conf.orez-backup > /etc/sddm.conf.orez-new && cat /etc/sddm.conf.orez-new > /etc/sddm.conf && rm -f /etc/sddm.conf.orez-new
+  fi
 fi
 exit 0

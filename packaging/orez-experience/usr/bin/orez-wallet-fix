@@ -1,0 +1,11 @@
+#!/bin/bash
+# OREZ Wallet Fix: make the login password unlock the KDE wallet, so apps stop asking for it.
+# The wallet and everything saved in it are kept. Runs as the ordinary user.
+set -u
+command -v kdialog >/dev/null 2>&1 || exit 1
+kdialog --title "OREZ Wallet Fix" --yesno "Why the wallet keeps asking:\nthe PC logs in automatically, so nothing unlocks your saved passwords.\n\nThis update turned automatic login off. From the next start you type your login password once, and that unlocks the wallet too.\n\nOne last step, needed only once:\nthe wallet must use the SAME password as your login.\n\nA KDE window will open next:\n 1. type the wallet password you use now\n 2. type your LOGIN password as the new password, twice\n\nNothing saved in the wallet is lost. Continue?" || exit 0
+q=""; for c in qdbus6 qdbus-qt6 qdbus; do command -v "$c" >/dev/null 2>&1 && { q="$c"; break; }; done
+[ -n "$q" ] || { kdialog --error "qdbus is missing; open KWalletManager and use Change Password instead."; exit 1; }
+"$q" org.kde.kwalletd6 /modules/kwalletd6 org.kde.KWallet.changePassword kdewallet 0 orez-wallet-fix >/dev/null 2>&1 || { kdialog --error "The wallet service did not answer. Open KWalletManager and use Change Password instead."; exit 1; }
+mkdir -p "${XDG_CONFIG_HOME:-$HOME/.config}/orez"; date '+%F %T' > "${XDG_CONFIG_HOME:-$HOME/.config}/orez/wallet-fix.started"
+exit 0

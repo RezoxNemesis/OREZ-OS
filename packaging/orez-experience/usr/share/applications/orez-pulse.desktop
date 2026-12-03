@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=OREZ Pulse
+GenericName=Live system status
+Comment=CPU, GPU, memory, temperature, fans and power, live from the tray
+Exec=orez-pulse --show
+Icon=utilities-system-monitor
+Terminal=false
+Categories=System;Monitor;

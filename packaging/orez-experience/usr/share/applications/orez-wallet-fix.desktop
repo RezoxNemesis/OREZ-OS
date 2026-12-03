@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=OREZ Wallet Fix
+Comment=Make the login password unlock saved passwords, so apps stop asking
+Exec=orez-wallet-fix
+Icon=kwalletmanager
+Terminal=false
+Categories=System;Settings;
