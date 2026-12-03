@@ -1,0 +1,23 @@
+#!/bin/bash
+# OREZ Scenes: open a set of apps in one go and set Creator Mode. Usage: orez-scene <name> | --list
+set -u
+conf="${XDG_CONFIG_HOME:-$HOME/.config}/orez/scenes.conf"; [ -f "$conf" ] || conf="${OREZ_SCENES_DEFAULT:-/usr/share/orez/scenes.conf}"
+if [ "${1:-}" = "--list" ] || [ -z "${1:-}" ]; then grep -v '^\s*#' "$conf" | cut -d'|' -f1; exit 0; fi
+line="$(grep -v '^\s*#' "$conf" | awk -F'|' -v n="$1" '$1==n{print; exit}')"
+[ -n "$line" ] || { echo "no scene called $1" >&2; exit 2; }
+creator="$(echo "$line" | cut -d'|' -f2)"; apps="$(echo "$line" | cut -d'|' -f3)"
+dirs=("$HOME/.local/share/applications" "$HOME/Desktop" /usr/local/share/applications /usr/share/applications /var/lib/snapd/desktop/applications /var/lib/flatpak/exports/share/applications "$HOME/.local/share/flatpak/exports/share/applications")
+find_app(){ local want="${1,,}" d f; for d in "${dirs[@]}"; do [ -d "$d" ] || continue; for f in "$d"/*.desktop; do [ -e "$f" ] || continue; local n; n="$(grep -m1 '^Name=' "$f" | cut -d= -f2-)"; n="${n,,}"; if [ "$n" = "$want" ] || [[ "$n" == "$want"* ]]; then echo "$f"; return 0; fi; done; done; return 1; }
+opened=""; missing=""
+IFS=',' read -ra list <<< "$apps"
+for a in "${list[@]}"; do a="$(echo "$a" | sed 's/^ *//;s/ *$//')"; [ -n "$a" ] || continue
+  if f="$(find_app "$a")"; then
+    if [ "${OREZ_SCENE_DRY:-}" = 1 ]; then echo "would open $f"; elif command -v kioclient >/dev/null 2>&1; then (kioclient exec "$f" >/dev/null 2>&1 &); elif command -v gio >/dev/null 2>&1; then (gio launch "$f" >/dev/null 2>&1 &); fi
+    opened="$opened $a"
+  else missing="$missing $a"; fi
+done
+if [ "${OREZ_SCENE_DRY:-}" != 1 ]; then
+  python3 -c "import sys; sys.path.insert(0,'/usr/lib/orez'); import control; control.creator_set('$creator'=='on') if control.creator_get()!=('$creator'=='on') else None" 2>/dev/null
+  command -v notify-send >/dev/null 2>&1 && notify-send -a "OREZ Scenes" -i orez-control -t 5000 "Scene: $1" "Opened:${opened:- nothing}${missing:+ · not found:$missing} · Creator Mode $creator"
+fi
+echo "opened:$opened missing:$missing creator:$creator"

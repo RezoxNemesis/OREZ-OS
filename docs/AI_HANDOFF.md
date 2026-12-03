@@ -1,5 +1,11 @@
 # OREZ OS — Verified Development Handoff
 
+## OREZ Experience 2.0 final (2.0.0-1) — 3 December 2026 (package built; owner asked for one last combined update)
+
+- Combines stages 1–5 and adds: `orez-scene` + `/usr/share/orez/scenes.conf` (create/story/play; user override `~/.config/orez/scenes.conf`), KWin script `orezmini` (Meta+M: active window to a 24%-width always-on-top tile bottom-right, stacking; toggle restores), Scene and "Icons and themes" tiles in the Control Centre, `OREZ Update` launcher (`orez-experience-firstrun --again`) so the look can be applied without logging out.
+- Evidence (container): scene lookup dry-run against stub desktop files (found Blender, VideoStudio, Brave; reported Claude missing correctly); `main.js` parses; Control Centre rendered offscreen. NOT verified on hardware: the KWin script on KWin 6.6.7 (API names `workspace.activeWindow`, `frameGeometry`, `minSize`, `clientArea`, `registerShortcut`), kioclient launching, the plasma-apply-* commands, Meta+A / Meta+M / Meta+Ctrl+Backspace registration.
+- Deliberately NOT in this package (need on-machine testing or root-level risk): boot/login screen branding, nct6687 fan driver, panel re-layout with centred icons, launcher replacement, Update Centre with snapshots, Time Machine, phone companion, OREZ Play, privacy dashboard/firewall, per-video YouTube pop-out, shrinking apps below their own minimum size.
+
 ## OREZ Experience 2.0, stage 5 — 3 December 2026 (package built)
 
 - Hardware evidence (owner's desktop screenshot, 19:50 IST): bottom panel is floating, an OREZ wallpaper (Neon Horizon) is set, the Pulse tray icon and the screenshot launcher are visible. The panel still uses a light Plasma style, the `orez-settings` launcher shows a blank icon (`preferences-system` missing from the active icon theme), and no Control Centre launcher is visible, so stage 4 was probably not installed.

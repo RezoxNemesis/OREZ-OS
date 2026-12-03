@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=OREZ Update
+Comment=Apply or re-apply the OREZ Update 2.0 look and buttons
+Exec=orez-experience-firstrun --again
+Icon=orez-control
+Terminal=false
+Categories=System;Settings;

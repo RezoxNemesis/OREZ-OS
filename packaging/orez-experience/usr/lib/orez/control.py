@@ -59,7 +59,7 @@ def vol_get():
 def vol_set(v): run(['wpctl', 'set-volume', '-l', '1.0', '@DEFAULT_AUDIO_SINK@', f'{v}%'])
 
 TOGGLES = [('Wi-Fi', wifi_get, wifi_set), ('Bluetooth', bt_get, bt_set), ('Night light', night_get, night_set), ('Creator Mode', creator_get, creator_set), ('Dark look', look_get, look_set)]
-ACTIONS = [('Screenshot', ['orez-screenshot', 'full']), ('System status', ['orez-pulse', '--show']), ('Rescue', ['orez-rescue']), ('Settings', ['systemsettings'])]
+ACTIONS = [('Screenshot', ['orez-screenshot', 'full']), ('System status', ['orez-pulse', '--show']), ('Scene: Create\nBlender + VideoStudio', ['orez-scene', 'create']), ('Scene: Story\nBrave + Claude', ['orez-scene', 'story']), ('Scene: Play\nSteam', ['orez-scene', 'play']), ('Icons and themes', ['systemsettings', 'kcm_icons']), ('Rescue', ['orez-rescue']), ('Settings', ['systemsettings'])]
 CSS = """
 QWidget#root{background:#10141f;border:1px solid #2c3757;border-radius:18px}
 QLabel{color:#e9ecf8} QLabel#sub{color:#7f89a8;font-size:11px}
@@ -86,8 +86,8 @@ class Centre(QWidget):
         v.addLayout(g)
         h = QHBoxLayout(); self.vl = QLabel('Volume'); h.addWidget(self.vl); self.sl = QSlider(Qt.Horizontal); self.sl.setRange(0, 100); self.sl.valueChanged.connect(self.vol); h.addWidget(self.sl, 1); v.addLayout(h)
         cb = QPushButton('Close'); cb.clicked.connect(lambda: (self.hide(), QApplication.quit())); v.addWidget(cb)
-        s = QLabel('Creator Mode: full performance, no sleep, file indexing paused.'); s.setObjectName('sub'); s.setWordWrap(True); v.addWidget(s)
-        self.setStyleSheet(CSS); self.resize(380, 520); self.refresh()
+        s = QLabel('Creator Mode: full performance, no sleep, file indexing paused.  Meta+M: mini window.  Meta+Ctrl+Backspace: Rescue.'); s.setObjectName('sub'); s.setWordWrap(True); v.addWidget(s)
+        self.setStyleSheet(CSS); self.resize(400, 660); self.refresh()
     def refresh(self):
         for b, (name, getter, _) in zip(self.btns, TOGGLES):
             st = getter(); b.setProperty('on', bool(st)); b.setProperty('na', st is None); b.setEnabled(st is not None)

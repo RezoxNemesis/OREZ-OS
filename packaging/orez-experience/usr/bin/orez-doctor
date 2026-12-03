@@ -29,6 +29,7 @@ have sensors && { echo "-- sensors"; sensors 2>/dev/null | head -60; }
 sec "ksystemstats sensors"; have kstatsviewer && kstatsviewer --list 2>/dev/null | grep -E '^(gpu|cpu/all|memory/physical|lmsensors|power)' | head -80
 sec "panel"; grep -E '^(plugin|launchers|extraItems|knownItems|location|floating)=' "$HOME/.config/plasma-org.kde.plasma.desktop-appletsrc" 2>/dev/null | cut -c1-400
 echo "-- look: scheme=$(kreadconfig6 --file kdeglobals --group General --key ColorScheme 2>/dev/null) plasma=$(kreadconfig6 --file plasmarc --group Theme --key name 2>/dev/null) icons=$(kreadconfig6 --file kdeglobals --group Icons --key Theme 2>/dev/null)"
+echo "-- mini window script enabled: $(kreadconfig6 --file kwinrc --group Plugins --key orezminiEnabled 2>/dev/null)"; echo "-- shortcuts: $(grep -cE "orez-(control|rescue)" "$HOME/.config/kglobalshortcutsrc" 2>/dev/null)"; echo "-- scenes: $(orez-scene --list 2>/dev/null | tr "\n" " ")"
 echo "-- wallpaper"; grep -E "^Image=" "$HOME/.config/plasma-org.kde.plasma.desktop-appletsrc" 2>/dev/null | head -3; ls /usr/share/wallpapers 2>/dev/null | grep -c OREZ
 sec "memory and disk"; free -h | head -2; df -h / /home 2>/dev/null | awk '{print $1,$2,$4,$6}'; findmnt -no FSTYPE / 2>/dev/null
 sec "startup"; ls /etc/xdg/autostart "$HOME/.config/autostart" 2>/dev/null
