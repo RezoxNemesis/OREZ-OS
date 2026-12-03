@@ -1,3 +1,8 @@
+## 2026-12-03 version fix: orez-experience 2.0.1-1
+
+- 2.0.0-1 sorted OLDER than the installed 2.0.0-stage5-1 (dpkg --compare-versions), so a graphical installer could refuse it as a downgrade. Version bumped to 2.0.1-1; no content change.
+- Evidence: `dpkg --compare-versions 2.0.1-1 gt 2.0.0-stage5-1` true; package rebuilt. Not hardware-verified.
+
 # OREZ OS — Verified Development Handoff
 
 ## OREZ Experience 2.0 final (2.0.0-1) — 3 December 2026 (package built; owner asked for one last combined update)
