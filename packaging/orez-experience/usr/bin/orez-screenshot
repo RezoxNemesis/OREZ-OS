@@ -1,0 +1,24 @@
+#!/bin/bash
+# OREZ Screenshot: one click = full screen saved to Pictures/Screenshots and copied to the clipboard.
+# Modes: full (default) | area | window | delay
+set -u
+mode="${1:-full}"
+dir="$(xdg-user-dir PICTURES 2>/dev/null || echo "$HOME/Pictures")/Screenshots"
+mkdir -p "$dir" || exit 1
+file="$dir/OREZ_$(date +%Y-%m-%d_%H-%M-%S).png"
+command -v spectacle >/dev/null 2>&1 || { command -v kdialog >/dev/null && kdialog --error "Spectacle is not installed, so OREZ Screenshot cannot capture."; exit 1; }
+case "$mode" in
+  full)   spectacle --background --nonotify --fullscreen --output "$file" ;;
+  area)   spectacle --background --nonotify --region --output "$file" ;;
+  window) spectacle --background --nonotify --activewindow --output "$file" ;;
+  delay)  spectacle --background --nonotify --fullscreen --delay 3000 --output "$file" ;;
+  *) echo "usage: orez-screenshot [full|area|window|delay]" >&2; exit 2 ;;
+esac
+[ -s "$file" ] || exit 1
+if command -v wl-copy >/dev/null 2>&1 && [ -n "${WAYLAND_DISPLAY:-}" ]; then
+  wl-copy --type image/png < "$file" 2>/dev/null &
+elif command -v xclip >/dev/null 2>&1; then
+  xclip -selection clipboard -t image/png -i "$file" 2>/dev/null
+fi
+command -v notify-send >/dev/null 2>&1 && notify-send -a "OREZ Screenshot" -i "$file" -t 2500 "Screenshot saved" "Pictures/Screenshots/$(basename "$file")"
+echo "$file"

@@ -1,0 +1,2 @@
+/etc/sysctl.d/60-orez-rescue.conf
+/etc/xdg/autostart/orez-experience-firstrun.desktop

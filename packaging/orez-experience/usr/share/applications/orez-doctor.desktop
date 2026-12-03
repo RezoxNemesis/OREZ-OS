@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=OREZ Doctor
+Comment=Write a read-only system report (no passwords or personal files)
+Exec=sh -c 'f="$(orez-doctor)"; kdialog --title "OREZ Doctor" --msgbox "Report written to:\n$f"'
+Icon=help-about
+Terminal=false
+Categories=System;

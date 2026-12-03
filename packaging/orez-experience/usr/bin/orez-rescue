@@ -1,0 +1,29 @@
+#!/bin/bash
+# OREZ Rescue: close the heaviest app of the current user and bring the desktop shell back.
+# Runs as the ordinary user. No root, no daemon. Triggered by the OREZ key (Meta+Ctrl+Backspace) or from the menu.
+set -u
+log_dir="${XDG_STATE_HOME:-$HOME/.local/state}/orez"; mkdir -p "$log_dir"; log="$log_dir/rescue.log"
+say(){ echo "$(date '+%F %T') $*" >> "$log"; }
+# Processes that must never be closed: the session itself.
+protect='^(systemd|\(sd-pam\)|kwin_wayland|kwin_x11|kwin_wayland_wr|plasmashell|sddm|sddm-helper|Xwayland|Xorg|pipewire|pipewire-pulse|wireplumber|dbus-daemon|dbus-broker|dbus-broker-lau|kded6|ksmserver|startplasma-way|startplasma-x11|polkit-kde-auth|xdg-desktop-por|xdg-document-po|xdg-permission-|kwalletd6|ksecretd|gpg-agent|ssh-agent|orez-rescue|bash|sh|ps|sort|awk|kglobalacceld|kactivitymanage|baloo_file|at-spi-bus-laun|agent|gmenudbusmenupr)$'
+pick(){ ps -u "$(id -u)" -o pid=,rss=,comm= --sort=-rss | awk -v p="$protect" '$3 !~ p {print $1, $2, $3; exit}'; }
+if [ "${1:-}" = "--dry-run" ]; then pick; exit 0; fi
+read -r pid rss name < <(pick)
+if [ -n "${pid:-}" ]; then
+  mb=$((rss/1024))
+  say "closing $name pid=$pid rss=${mb}MB"
+  kill -TERM "$pid" 2>/dev/null
+  for _ in 1 2 3 4 5 6; do kill -0 "$pid" 2>/dev/null || break; sleep 0.5; done
+  if kill -0 "$pid" 2>/dev/null; then say "force closing $name"; kill -KILL "$pid" 2>/dev/null; fi
+else
+  say "nothing to close"
+fi
+# Bring the desktop shell back if it stopped answering.
+shell_ok=1
+if command -v qdbus6 >/dev/null 2>&1; then timeout 3 qdbus6 org.kde.plasmashell /MainApplication >/dev/null 2>&1 || shell_ok=0; fi
+if [ "$shell_ok" = 0 ]; then
+  say "restarting plasmashell"
+  systemctl --user restart plasma-plasmashell.service 2>/dev/null || { kquitapp6 plasmashell 2>/dev/null; (kstart plasmashell >/dev/null 2>&1 &); }
+fi
+command -v notify-send >/dev/null 2>&1 && [ -n "${pid:-}" ] && notify-send -a "OREZ Rescue" -i system-reboot -t 6000 "OREZ Rescue" "Closed $name and freed about ${mb} MB."
+exit 0

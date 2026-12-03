@@ -1,0 +1,15 @@
+Package: orez-experience
+Version: 2.0.0~stage1-1
+Section: kde
+Priority: optional
+Architecture: all
+Maintainer: RezoxNemesis <owner@orez.invalid>
+Depends: bash, procps, kde-spectacle | spectacle, xdg-user-dirs, kdialog
+Recommends: wl-clipboard, libnotify-bin, lm-sensors
+Description: OREZ Update 2.0 stage 1: screenshot button and rescue key
+ One-click full-screen screenshot for the bottom bar (saved to
+ Pictures/Screenshots and copied to the clipboard), the OREZ Rescue key
+ (Meta+Ctrl+Backspace closes the heaviest app and brings the desktop back),
+ a kernel-level last resort (Alt+PrtSc+F), and OREZ Doctor, a read-only
+ system report. No background service, no network access, no root helper.
+ Uninstalling the package removes everything it installed.

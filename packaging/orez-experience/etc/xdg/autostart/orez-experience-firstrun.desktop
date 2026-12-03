@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=OREZ Update first run
+Comment=Asks once whether to add the Screenshot button and write a system report
+Exec=orez-experience-firstrun
+Icon=system-software-update
+OnlyShowIn=KDE;
+X-KDE-autostart-phase=2
+NoDisplay=true

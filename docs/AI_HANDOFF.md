@@ -1,5 +1,16 @@
 # OREZ OS — Verified Development Handoff
 
+## OREZ Experience 2.0, stage 1 — 3 December 2026 (source implemented, package built, NOT hardware tested)
+
+Owner request (3 Dec 2026): a big desktop update for the running PC: no KDE Wallet prompts, a one-click screenshot button in the bottom bar, a freeze-rescue key, a live system monitor in the tray popup, new wallpapers, icon customisation, better window handling.
+
+- Branch `feature/orez-experience-2.0-stage1`. New package source `packaging/orez-experience/` (separate from `orez-shell`; no file overlap).
+- Contents: `orez-screenshot` (+ launcher with Area/Window/Delay actions), `orez-rescue` (user-level; closes the top-memory app of the user, restarts plasmashell if it does not answer; global shortcut Meta+Ctrl+Backspace via `/usr/share/kglobalaccel/`), `/etc/sysctl.d/60-orez-rescue.conf` (`kernel.sysrq=244`, enables Alt+SysRq+F), `orez-doctor` (read-only report to `~/Videos/VideoStudio/Claude outputs/OREZ/orez-report.txt`), a one-time, owner-confirmed first-run prompt that pins the screenshot launcher and writes the report.
+- No daemon, no root helper, no network. Removal: uninstall the package.
+- Evidence (workspace container only, Ubuntu 24.04, no Plasma): `bash -n` on all scripts; screenshot script exercised against a stub `spectacle` for all four modes; `orez-rescue` closed a 900 MB dummy process; `orez-doctor` produced an 11-section report; `dpkg-deb --build` produced `orez-experience_2.0.0~stage1-1_all.deb` (10 files).
+- NOT verified: installation on Kubuntu 26.04, the Spectacle options on the installed version, the kglobalaccel shortcut registration, the Plasma panel script, `kde-spectacle` package name. The owner's PC has no shell bridge in this session; `orez-doctor` exists to close that gap.
+- Next: read the owner's `orez-report.txt`; then the wallet fix (depends on the SDDM autologin and PAM facts in the report), the tray system monitor plasmoid (depends on the real ksystemstats sensor ids), bar/launcher/identity work, wallpapers.
+
 ## Latest verified checkpoint — 6 November 2026, builder gate and source validation
 
 **No approved installation download.** Normal graphical login still fails after successful authentication. A separate ordinary-owner console diagnostic rendered the real Plasma desktop and native Settings, but that is not a normal login pass. A live-only trace wrapper is committed to identify where the session command exits. No root cause or login fix is claimed.

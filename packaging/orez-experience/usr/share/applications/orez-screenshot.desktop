@@ -1,0 +1,23 @@
+[Desktop Entry]
+Type=Application
+Name=OREZ Screenshot
+GenericName=Quick full-screen screenshot
+Comment=One click: capture the whole screen, save it and copy it
+Exec=orez-screenshot full
+Icon=camera-photo
+Terminal=false
+Categories=Utility;Graphics;
+StartupNotify=false
+Actions=Area;Window;Delay;
+
+[Desktop Action Area]
+Name=Select an area
+Exec=orez-screenshot area
+
+[Desktop Action Window]
+Name=Active window only
+Exec=orez-screenshot window
+
+[Desktop Action Delay]
+Name=Full screen in 3 seconds
+Exec=orez-screenshot delay
