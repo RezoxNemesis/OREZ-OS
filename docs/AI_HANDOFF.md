@@ -1,3 +1,11 @@
+## 2026-12-04 OREZ 3.3: live wallpapers, orez-experience 3.3.0-1
+
+Owner asked for five live wallpapers with motion. Built as one Plasma wallpaper plugin `org.orez.live` (`/usr/share/plasma/wallpapers/org.orez.live`): `LiveScene.qml` draws an OREZ ink painting with a very slow zoom and light code-drawn movement (petals, twinkling stars, drifting mist, fireflies, breathing glow on moon and lamps, an occasional shooting star). Scenes: Sleeping Under the Tree, Moon Tree, Moon River, Village Night, Ring at Dusk. No video files.
+- `orez-livewall [1-5|off]` (menu without argument) switches the desktop's wallpaper plugin through Plasma scripting and remembers the previous plugin for "off". Entries: Control Centre tile, ring clock right-click.
+- Cost: animations run all the time (a few dozen items, one scaled image); told the owner to switch to Still before heavy renders. Not measured on hardware.
+- 3.2 (Island panel, timer, dock clean, Alt+Tab grid) is included; whether the owner installed 3.2 separately is unknown.
+Evidence (container): 300 frames of the five scenes captured from the real QML offscreen and encoded as `OREZ_live_wallpapers_preview.mp4` (about 10 fps capture, so choppier than the real thing); chooser script output parsed. NOT hardware-tested: `WallpaperItem` wrapper, `config.qml`, plugin switching by script.
+
 ## 2026-12-04 OREZ 3.2: orez-experience 3.2.0-1
 
 Hardware evidence before this build (report 15:13): 3.1.0-1 installed through the Update Centre; `fixes: tray=ok-own clock=ok bars=3 cards=resized`; `orez-live all` runs on the PC (python dbus 1.4.0 present, KDE Connect installed but no phone linked, night light reads true); no QML errors from OREZ widgets in the journal; owner refers to the Island showing music at the top centre, so `IslandDialog` works on Plasma 6.6.7. The blank first dock icon is a corrupt `launchers` entry written by the 2.0 setup (tooltip shows a piece of the list).

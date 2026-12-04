@@ -1,0 +1,15 @@
+#!/bin/bash
+# OREZ live wallpaper: choose one of five moving ink scenes, or go back to a still picture.
+#   orez-livewall            menu        orez-livewall 1..5        orez-livewall off
+set -u
+pick="${1:-}"
+if [ -z "$pick" ]; then
+  pick="$(kdialog --title "OREZ Live wallpaper" --menu "Moving ink scenes: petals, stars, mist, fireflies.\nThey use a little of the graphics card all the time; switch to Still before a heavy render." 1 "Sleeping Under the Tree" 2 "Moon Tree" 3 "Moon River" 4 "Village, Night" 5 "Ring at Dusk" off "Still picture (live off)")" || exit 0
+fi
+case "$pick" in
+  1|2|3|4|5) js='var d=desktops();var n=0;for(var i=0;i<d.length;i++){try{if(d[i].wallpaperPlugin!="org.orez.live"){d[i].currentConfigGroup=["OrezLive"];d[i].writeConfig("before",d[i].wallpaperPlugin);}d[i].wallpaperPlugin="org.orez.live";d[i].currentConfigGroup=["Wallpaper","org.orez.live","General"];d[i].writeConfig("Scene",'"$pick"');d[i].reloadConfig();n++;}catch(e){print("fail:"+e);}}print("live="+n);';;
+  off) js='var d=desktops();var n=0;for(var i=0;i<d.length;i++){try{if(d[i].wallpaperPlugin=="org.orez.live"){d[i].currentConfigGroup=["OrezLive"];var b=String(d[i].readConfig("before","org.kde.image"));d[i].wallpaperPlugin=(b&&b!="org.orez.live"&&b!="undefined")?b:"org.kde.image";d[i].reloadConfig();n++;}}catch(e){print("fail:"+e);}}print("still="+n);';;
+  *) echo "usage: orez-livewall [1-5|off]" >&2; exit 2;;
+esac
+for q in qdbus6 qdbus-qt6 qdbus; do command -v "$q" >/dev/null 2>&1 && { "$q" org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "$js"; exit $?; }; done
+exit 1

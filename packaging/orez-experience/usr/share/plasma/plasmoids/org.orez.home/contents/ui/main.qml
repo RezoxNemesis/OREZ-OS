@@ -12,6 +12,7 @@ PlasmoidItem {
     Plasmoid.contextualActions: [
         PlasmaCore.Action { text: "New glass folder"; icon.name: "folder-new"; onTriggered: root.run("orez-folder new") },
         PlasmaCore.Action { text: "New quick note"; icon.name: "note"; onTriggered: root.run("orez-folder note") },
+        PlasmaCore.Action { text: "Live wallpaper…"; icon.name: "preferences-desktop-wallpaper"; onTriggered: root.run("orez-livewall") },
         PlasmaCore.Action { text: (root.home.opts && root.home.opts.weather) ? "Hide weather" : "Show weather (uses the internet)"; icon.name: "weather-clear"; onTriggered: root.run("orez-live set weather " + ((root.home.opts && root.home.opts.weather) ? "off" : "on")) },
         PlasmaCore.Action { text: (root.home.opts && root.home.opts.daywall) ? "Stop changing the wallpaper by time" : "Wallpaper follows the time of day"; icon.name: "preferences-desktop-wallpaper"; onTriggered: root.run("orez-live set daywall " + ((root.home.opts && root.home.opts.daywall) ? "off" : "on")) }
     ]

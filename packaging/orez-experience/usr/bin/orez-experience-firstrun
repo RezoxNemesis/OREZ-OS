@@ -5,7 +5,7 @@
 set -u
 cfg="${XDG_CONFIG_HOME:-$HOME/.config}/orez"; mkdir -p "$cfg"
 mark="$cfg/experience-3.0-final.done"; laymark="$cfg/glass-layout-2.done"
-fixmark="$cfg/glass-fixes-3.2.0.done"
+fixmark="$cfg/glass-fixes-3.3.0.done"
 qd=""; for q in qdbus6 qdbus-qt6 qdbus; do command -v "$q" >/dev/null 2>&1 && { qd="$q"; break; }; done
 fixes() {   # corrections found on the first hardware test; safe to repeat
   [ -n "$qd" ] || return 0
@@ -28,8 +28,8 @@ $(cat /usr/share/orez/glass-fix.js)" 2>&1 | tr '\n' ' ')"
 if [ -e "$mark" ] && [ "${1:-}" != "--again" ]; then
   if grep -q '^done' "$mark" 2>/dev/null && [ ! -e "$fixmark" ]; then
     sleep 12; orez-dock save >/dev/null 2>&1; fixes
-    report="$(orez-doctor 2>/dev/null)"; printf '\n===== update 3.2.0 =====\n%s\n' "$(cat "$fixmark" 2>/dev/null)" >> "$report" 2>/dev/null
-    command -v kdialog >/dev/null 2>&1 && kdialog --title "OREZ 3.2" --passivepopup "OREZ 3.2 is on: click the Island to open it. It controls every song and background video, and has a timer." 14
+    report="$(orez-doctor 2>/dev/null)"; printf '\n===== update 3.3.0 =====\n%s\n' "$(cat "$fixmark" 2>/dev/null)" >> "$report" 2>/dev/null
+    command -v kdialog >/dev/null 2>&1 && kdialog --title "OREZ 3.3" --passivepopup "OREZ 3.3 is on: Control Centre → Live wallpaper has five moving scenes. Click the Island to control music and background video." 14
   fi
   exit 0
 fi

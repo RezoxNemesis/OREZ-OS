@@ -1,0 +1,12 @@
+{
+    "KPackageStructure": "Plasma/Wallpaper",
+    "KPlugin": {
+        "Authors": [ { "Name": "OREZ OS" } ],
+        "Description": "Ink paintings with slow movement: petals, stars, mist, fireflies, a breathing moon",
+        "Icon": "preferences-desktop-wallpaper",
+        "Id": "org.orez.live",
+        "License": "MIT",
+        "Name": "OREZ Live"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}
