@@ -49,6 +49,8 @@ echo "live: $(orez-live all 2>&1 | cut -c1-500)"
 echo "live_home: $(orez-live home 2>&1 | cut -c1-200)"
 echo "python_dbus=$(python3 -c 'import dbus; print(dbus.__version__)' 2>&1 | tail -1)"
 echo "wallpaper_plugins: $(grep -o "^wallpaperplugin=.*" "$HOME/.config/plasma-org.kde.plasma.desktop-appletsrc" 2>/dev/null | sort -u | tr "\n" " ")"
+echo "open_helpers: gio=$(command -v gio) kioclient=$(command -v kioclient) kstart=$(command -v kstart)"
+echo "-- last app opens"; tail -6 "${XDG_STATE_HOME:-$HOME/.local/state}/orez/open.log" 2>/dev/null
 echo "tabbox=$(kreadconfig6 --file kwinrc --group TabBox --key LayoutName 2>/dev/null)"
 echo "notify_position=$(kreadconfig6 --file plasmanotifyrc --group Notifications --key PopupPosition 2>/dev/null)"
 echo "icons.json: $(cat "$HOME/.config/orez/icons.json" 2>/dev/null)"

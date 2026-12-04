@@ -110,26 +110,37 @@ def main():
     s = Sampler(); panel = Panel(s)
     if '--snapshot' in sys.argv:
         time.sleep(0.4); panel.rows = s.sample(); panel.resize(400, 62 + 46 * len(panel.rows)); panel.grab().save(sys.argv[sys.argv.index('--snapshot') + 1]); return 0
-    # one Pulse only: a second start just asks the running one to show its window, then leaves
-    from PySide6.QtNetwork import QLocalServer, QLocalSocket
-    name = 'orez-pulse-' + str(os.getuid())
-    sock = QLocalSocket(); sock.connectToServer(name)
-    if sock.waitForConnected(300):
-        sock.write(b'show' if '--show' in sys.argv else b'ping'); sock.flush(); sock.waitForBytesWritten(300); sock.disconnectFromServer(); return 0
-    QLocalServer.removeServer(name); server = QLocalServer(); server.listen(name)
+    # one Pulse only: a second start just asks the running one to show its window, then leaves.
+    # Plain Unix socket from Python's own library (PySide6.QtNetwork is not installed on OREZ).
+    import socket
+    from PySide6.QtCore import QSocketNotifier
+    path = os.path.join(os.environ.get('XDG_RUNTIME_DIR', '/tmp'), 'orez-pulse-%d.sock' % os.getuid())
+    try:
+        c = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM); c.settimeout(0.4); c.connect(path)
+        c.sendall(b'show' if '--show' in sys.argv else b'ping'); c.close(); return 0
+    except OSError:
+        pass
+    try: os.unlink(path)
+    except OSError: pass
+    server = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    try:
+        server.bind(path); server.listen(4); server.setblocking(False)
+    except OSError:
+        server = None
     tray = QSystemTrayIcon(tray_icon()); tray.setToolTip('OREZ Pulse: click for live system status')
     menu = QMenu(); a_open = QAction('Show status'); a_auto = QAction('Start with OREZ'); a_auto.setCheckable(True); a_auto.setChecked(os.path.exists(AUTOSTART)); a_quit = QAction('Quit OREZ Pulse')
     toggle = lambda *_: (panel.hide() if panel.isVisible() else (panel.show(), panel.raise_(), panel.activateWindow()))
     a_open.triggered.connect(toggle); a_auto.toggled.connect(set_autostart); a_quit.triggered.connect(app.quit)
     for a in (a_open, a_auto, a_quit): menu.addAction(a)
     tray.setContextMenu(menu); tray.activated.connect(lambda r: toggle() if r == QSystemTrayIcon.Trigger else None); tray.show()
-    def incoming():
-        c = server.nextPendingConnection()
-        if c is None: return
-        c.waitForReadyRead(300)
-        if bytes(c.readAll()).startswith(b'show') and not panel.isVisible(): toggle()
-        c.disconnectFromServer()
-    server.newConnection.connect(incoming)
+    def incoming(*_):
+        try:
+            conn, _addr = server.accept(); conn.settimeout(0.3); msg = conn.recv(16); conn.close()
+        except OSError:
+            return
+        if msg.startswith(b'show') and not panel.isVisible(): toggle()
+    if server is not None:
+        notifier = QSocketNotifier(server.fileno(), QSocketNotifier.Read); notifier.activated.connect(incoming)
     if '--show' in sys.argv: toggle()
     return app.exec()
 

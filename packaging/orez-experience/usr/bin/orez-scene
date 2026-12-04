@@ -12,7 +12,7 @@ opened=""; missing=""
 IFS=',' read -ra list <<< "$apps"
 for a in "${list[@]}"; do a="$(echo "$a" | sed 's/^ *//;s/ *$//')"; [ -n "$a" ] || continue
   if f="$(find_app "$a")"; then
-    if [ "${OREZ_SCENE_DRY:-}" = 1 ]; then echo "would open $f"; elif command -v kioclient >/dev/null 2>&1; then (kioclient exec "$f" >/dev/null 2>&1 &); elif command -v gio >/dev/null 2>&1; then (gio launch "$f" >/dev/null 2>&1 &); fi
+    if [ "${OREZ_SCENE_DRY:-}" = 1 ]; then echo "would open $f"; else (orez-open "$f" >/dev/null 2>&1 &); fi
     opened="$opened $a"
   else missing="$missing $a"; fi
 done

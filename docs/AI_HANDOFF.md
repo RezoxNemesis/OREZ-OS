@@ -1,3 +1,10 @@
+## 2026-12-04 orez-experience 3.3.1-1: Pulse start failure fixed
+
+Hardware evidence (report 15:43, 3.3.0-1 installed): `orez-pulse[…]: ModuleNotFoundError: No module named 'PySide6.QtNetwork'`, `pulse running: 0`. Cause: the single-instance change of 3.0.6 imported QtNetwork, which is not installed (only python3-pyside6.qtwidgets is a dependency). Fix: single instance through a Unix socket from Python's standard library plus `QSocketNotifier` (QtCore).
+Second report from the owner at the same time: clicking an app inside a glass folder does nothing. Cause NOT confirmed on hardware. The launch went through `orez-open`, which relied on `kioclient exec` (never tested on the PC). `orez-open` is now a Python script that reads the launcher's Exec line itself and starts the program, logs every attempt to `~/.local/state/orez/open.log`, and Scenes use it too; the doctor prints that log and which helpers exist, so the next report shows whether the click reaches the opener at all.
+RULE: this package may import only PySide6.QtCore, QtGui, QtWidgets. Every other Qt module must be checked on the PC first or avoided.
+Also confirmed by that report: 3.3.0 fix run `tray=ok-own clock=ok bars=3`, `tabbox=thumbnail_grid` set, `orez-live all` returns players and timer on the PC.
+
 ## 2026-12-04 OREZ 3.3: live wallpapers, orez-experience 3.3.0-1
 
 Owner asked for five live wallpapers with motion. Built as one Plasma wallpaper plugin `org.orez.live` (`/usr/share/plasma/wallpapers/org.orez.live`): `LiveScene.qml` draws an OREZ ink painting with a very slow zoom and light code-drawn movement (petals, twinkling stars, drifting mist, fireflies, breathing glow on moon and lamps, an occasional shooting star). Scenes: Sleeping Under the Tree, Moon Tree, Moon River, Village Night, Ring at Dusk. No video files.
