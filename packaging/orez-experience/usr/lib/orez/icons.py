@@ -33,7 +33,7 @@ def settings():
     try:
         return json.load(open(os.path.join(CONF, 'icons.json')))
     except Exception:
-        return {'shape': 'squircle', 'glyph': 'white'}
+        return {'shape': 'squircle', 'glyph': 'color'}
 
 
 def save_settings(s):
@@ -57,7 +57,7 @@ def app_entries():
             except Exception:
                 continue
             seen.add(key)
-            if e.get('Type', 'Application') != 'Application' or e.get('NoDisplay', 'false').lower() == 'true':
+            if e.get('Type', 'Application') != 'Application' or e.get('Hidden', 'false').lower() == 'true':
                 continue
             out.append((f, e.get('X-OREZ-OldIcon', e.get('Icon', '')).strip(), e.get('Name', os.path.basename(f)[:-8])))
     return out
@@ -278,16 +278,30 @@ def crop_to_content(img):
     return img.copy(min(xs), min(ys), max(xs) - min(xs) + 2, max(ys) - min(ys) + 2)
 
 
-def make_tile(name, shape='squircle', style='white', label=None):
+def is_full_tile(img):
+    """True when the app's own icon already fills a square or round plate (so it should fill our tile, not sit on it)."""
+    small = img.scaled(48, 48, Qt.IgnoreAspectRatio, Qt.SmoothTransformation)
+    solid = sum(1 for y in range(48) for x in range(48) if small.pixelColor(x, y).alpha() > 200)
+    edge = sum(1 for i in range(6, 42) for (x, y) in ((i, 5), (i, 42), (5, i), (42, i)) if small.pixelColor(x, y).alpha() > 200)
+    return solid > 48 * 48 * 0.70 and edge > 4 * 36 * 0.80
+
+
+def make_tile(name, shape='squircle', style='color', label=None):
     src = load_source(name) if name else None
+    lettered = False
     if src is None:
         if label is None:
             return None
-        src = letter_source(label)
-    g = glyph_from(src.scaled(128, 128, Qt.IgnoreAspectRatio, Qt.SmoothTransformation), style)
-    if g is None:
-        return None
-    glyph = crop_to_content(g[0])
+        src = letter_source(label); lettered = True
+    colour = (style == 'color') and not lettered
+    full = colour and is_full_tile(src)
+    if colour:
+        glyph = crop_to_content(src)
+    else:
+        g = glyph_from(src.scaled(128, 128, Qt.IgnoreAspectRatio, Qt.SmoothTransformation), 'white' if lettered else style)
+        if g is None:
+            return None
+        glyph = crop_to_content(g[0])
     img = QImage(S, S, QImage.Format_ARGB32_Premultiplied)
     img.fill(Qt.transparent)
     p = QPainter(img)
@@ -298,6 +312,10 @@ def make_tile(name, shape='squircle', style='white', label=None):
     body.setColorAt(0, QColor(46, 46, 49, 238)); body.setColorAt(0.5, QColor(22, 22, 24, 240)); body.setColorAt(1, QColor(8, 8, 9, 244))
     p.fillPath(path, body)
     p.save(); p.setClipPath(path)
+    if full:   # the app's own plate becomes the tile, in its own colours
+        k = max(r.width() / glyph.width(), r.height() / glyph.height())
+        gw, gh = glyph.width() * k, glyph.height() * k
+        p.drawImage(QRectF(r.center().x() - gw / 2, r.center().y() - gh / 2, gw, gh), glyph)
     sheen = QLinearGradient(r.left(), r.top(), r.right(), r.bottom())
     sheen.setColorAt(0.0, QColor(255, 255, 255, 34)); sheen.setColorAt(0.42, QColor(255, 255, 255, 5)); sheen.setColorAt(1.0, QColor(255, 255, 255, 0))
     p.fillRect(r, sheen)
@@ -312,10 +330,11 @@ def make_tile(name, shape='squircle', style='white', label=None):
     edge = QLinearGradient(0, r.top(), 0, r.bottom())
     edge.setColorAt(0, QColor(255, 255, 255, 190)); edge.setColorAt(0.45, QColor(255, 255, 255, 70)); edge.setColorAt(1, QColor(255, 255, 255, 110))
     p.setPen(QPen(edge, 3.0)); p.setBrush(Qt.NoBrush); p.drawPath(path)
-    box = S * (0.50 if shape == 'circle' else 0.56)
-    k = min(box / glyph.width(), box / glyph.height())
-    gw, gh = glyph.width() * k, glyph.height() * k
-    p.drawImage(QRectF((S - gw) / 2, (S - gh) / 2, gw, gh), glyph)
+    if not full:
+        box = S * (0.52 if shape == 'circle' else (0.62 if colour else 0.56))
+        k = min(box / glyph.width(), box / glyph.height())
+        gw, gh = glyph.width() * k, glyph.height() * k
+        p.drawImage(QRectF((S - gw) / 2, (S - gh) / 2, gw, gh), glyph)
     p.end()
     return img
 
@@ -398,7 +417,7 @@ def apply(shape=None, style=None):
     if style: s['glyph'] = style
     save_settings(s)
     remember_previous()
-    done, skipped = build(THEME_DIR, s['shape'], s.get('glyph', 'white'), force=True)
+    done, skipped = build(THEME_DIR, s['shape'], s.get('glyph', 'color'), force=True)
     switch_theme('OREZ-Glass')
     return done, skipped
 
@@ -415,11 +434,12 @@ def studio():
                     'QPushButton:hover{background:#242426} QPushButton#go{background:#ededed;color:#0a0a0a} QComboBox{background:#18181a;border:1px solid #3a3a3c;border-radius:10px;padding:6px 10px} QLabel#sub{color:#8c8c8c}')
     v = QVBoxLayout(w); v.setContentsMargins(24, 22, 24, 22); v.setSpacing(14)
     t = QLabel('Icon Studio'); t.setStyleSheet('font-size:20px;font-weight:600'); v.addWidget(t)
-    sub = QLabel('Every app gets a black-and-white glass tile, made from the app\'s own icon. Apps without an icon get their first letter.'); sub.setObjectName('sub'); sub.setWordWrap(True); v.addWidget(sub)
+    sub = QLabel('Every app gets a glass tile with its own icon in its original colours (or white, if you prefer). Apps without an icon get their first letter.'); sub.setObjectName('sub'); sub.setWordWrap(True); v.addWidget(sub)
     row = QHBoxLayout(); row.addWidget(QLabel('Shape'))
     shape = QComboBox(); shape.addItems(['Squircle', 'Circle', 'Rounded square']); shape.setCurrentIndex(SHAPES.index(s.get('shape', 'squircle'))); row.addWidget(shape)
     row.addSpacing(18); row.addWidget(QLabel('Symbol'))
-    style = QComboBox(); style.addItems(['White', 'Grey shaded']); style.setCurrentIndex(0 if s.get('glyph', 'white') == 'white' else 1); row.addWidget(style); row.addStretch(); v.addLayout(row)
+    STYLES = ('color', 'white', 'grey')
+    style = QComboBox(); style.addItems(['Original colours', 'White', 'Grey shaded']); style.setCurrentIndex(STYLES.index(s.get('glyph', 'color')) if s.get('glyph', 'color') in STYLES else 0); row.addWidget(style); row.addStretch(); v.addLayout(row)
     grid = QGridLayout(); grid.setSpacing(14); v.addLayout(grid, 1)
     names = [n for n in app_icons() if not os.path.isabs(n)][:10]
     labels = []
@@ -429,7 +449,7 @@ def studio():
 
     def refresh():
         for n, l in zip(names, labels):
-            img = make_tile(n, SHAPES[shape.currentIndex()], 'white' if style.currentIndex() == 0 else 'grey')
+            img = make_tile(n, SHAPES[shape.currentIndex()], STYLES[style.currentIndex()])
             if img is not None:
                 l.setPixmap(QPixmap.fromImage(img).scaled(92, 92, Qt.KeepAspectRatio, Qt.SmoothTransformation))
     shape.currentIndexChanged.connect(lambda *_: refresh()); style.currentIndexChanged.connect(lambda *_: refresh())
@@ -438,7 +458,7 @@ def studio():
 
     def do_apply():
         status.setText('Working…'); app.processEvents()
-        done, skipped = apply(SHAPES[shape.currentIndex()], 'white' if style.currentIndex() == 0 else 'grey')
+        done, skipped = apply(SHAPES[shape.currentIndex()], STYLES[style.currentIndex()])
         status.setText('%d icons made. Log out and in once to see them everywhere.' % done)
 
     def do_classic():
@@ -457,8 +477,8 @@ def main():
         if a[0] == '--classic':
             print('restored launchers: %d' % unforce_all()); switch_theme(previous_theme()); print('classic'); return
         if a[0] == '--build':
-            s = settings(); print(build(a[1], a[2] if len(a) > 2 else s['shape'], a[3] if len(a) > 3 else s.get('glyph', 'white'))[0]); return
-        done, skipped = apply()
+            s = settings(); print(build(a[1], a[2] if len(a) > 2 else s['shape'], a[3] if len(a) > 3 else s.get('glyph', 'color'))[0]); return
+        done, skipped = apply(None, a[1] if len(a) > 1 and a[1] in ('color', 'white', 'grey') else None)
         print('made=%d skipped=%d' % (done, len(skipped)))
         return
     studio()

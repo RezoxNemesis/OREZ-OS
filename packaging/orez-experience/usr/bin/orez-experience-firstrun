@@ -5,12 +5,26 @@
 set -u
 cfg="${XDG_CONFIG_HOME:-$HOME/.config}/orez"; mkdir -p "$cfg"
 mark="$cfg/experience-3.0-final.done"; laymark="$cfg/glass-layout-2.done"
-[ -e "$mark" ] && [ "${1:-}" != "--again" ] && exit 0
+fixmark="$cfg/glass-fixes-3.0.4.done"
+qd=""; for q in qdbus6 qdbus-qt6 qdbus; do command -v "$q" >/dev/null 2>&1 && { qd="$q"; break; }; done
+fixes() {   # corrections found on the first hardware test; safe to repeat
+  [ -n "$qd" ] || return 0
+  fr="$("$qd" org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "$(cat /usr/share/orez/glass-fix.js)" 2>&1 | tr '\n' ' ')"
+  fi="$(orez-icons --apply color 2>&1 | tail -1)"
+  echo "$(date '+%F %T') $fr icons=$fi" > "$fixmark"
+}
+if [ -e "$mark" ] && [ "${1:-}" != "--again" ]; then
+  if grep -q '^done' "$mark" 2>/dev/null && [ ! -e "$fixmark" ]; then
+    sleep 12; orez-dock save >/dev/null 2>&1; fixes
+    report="$(orez-doctor 2>/dev/null)"; printf '\n===== fixes 3.0.4 =====\n%s\n' "$(cat "$fixmark" 2>/dev/null)" >> "$report" 2>/dev/null
+    command -v kdialog >/dev/null 2>&1 && kdialog --title "OREZ 3.0.4" --passivepopup "Fixes applied: bars float and hide under full-screen windows, clock moved off your desktop icons, icons back in their own colours. Log out and in once for the icons." 12
+  fi
+  exit 0
+fi
 [ "${1:-}" = "--again" ] || sleep 12
 command -v kdialog >/dev/null 2>&1 || exit 0
 orez-dock save >/dev/null 2>&1      # a copy of the bar as it is now, before anything changes
-kdialog --title "OREZ 3.0 Glass" --yesno "OREZ 3.0 Glass is installed.\n\n• Black-and-white glass look for bars, menus and windows\n• Three floating bars at the bottom. Your pinned apps stay in the middle one, in your order\n• Wi-Fi, Bluetooth and volume open as round glass bubbles\n• Ring clock with a greeting by time of day\n• Glass folders you add yourself and can stretch, plus System and Today cards\n• Every app forced into the glass icon look (Icon Studio can undo it)\n• 12 ink wallpapers, Float video windows, Update Centre, Dock Keeper\n\nApply the Glass look now?\n(A copy of your current bar was just saved. Control Centre → Restore my bar puts it back.)" || { echo declined > "$mark"; exit 0; }
-qd=""; for q in qdbus6 qdbus-qt6 qdbus; do command -v "$q" >/dev/null 2>&1 && { qd="$q"; break; }; done
+kdialog --title "OREZ 3.0 Glass" --yesno "OREZ 3.0 Glass is installed.\n\n• Black-and-white glass look for bars, menus and windows\n• Three floating bars at the bottom that slide away under full-screen windows. Your pinned apps stay in the middle one\n• Wi-Fi, Bluetooth and volume open as round glass bubbles\n• Ring clock with a greeting by time of day\n• Glass folders you add yourself and can stretch, plus System and Today cards\n• Every app on a glass tile in its own colours (Icon Studio can change or undo it)\n• 12 ink wallpapers, Float video windows, Update Centre, Dock Keeper\n\nApply the Glass look now?\n(A copy of your current bar was just saved. Control Centre → Restore my bar puts it back.)" || { echo declined > "$mark"; exit 0; }
 res="skipped"
 if [ ! -e "$laymark" ] && [ -n "$qd" ]; then
   res="$("$qd" org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "$(cat /usr/share/orez/glass-layout.js)" 2>&1 | tr '\n' ' ')"
@@ -26,7 +40,7 @@ if command -v kwriteconfig6 >/dev/null 2>&1; then
 fi
 [ -n "$qd" ] && "$qd" org.kde.KWin /KWin reconfigure >/dev/null 2>&1
 kdialog --title "OREZ 3.0 Glass" --passivepopup "Making your glass icons… this takes about half a minute." 25 >/dev/null 2>&1 &
-icons="$(orez-icons --apply 2>&1 | tail -1)"
+fixes; icons="$(cat "$fixmark" 2>/dev/null)"
 wp=/usr/share/wallpapers/OREZ-Ink-MoonTree/contents/images/1920x1080.jpg
 wall="kept"
 if [ ! -e "$cfg/glass-wallpaper.done" ] && [ -f "$wp" ] && command -v plasma-apply-wallpaperimage >/dev/null 2>&1; then

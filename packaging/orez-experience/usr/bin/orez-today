@@ -9,7 +9,7 @@ def sh(cmd, t=4):
 # 1. disk space
 try:
     u = shutil.disk_usage(home); free = u.free / 2**30
-    if u.free / u.total < 0.10 or free < 20: items.append({'t': 'Disk nearly full: %d GB free' % free, 'c': 'orez-open name:Filelight'})
+    if free < 15: items.append({'t': 'Disk nearly full: %d GB free' % free, 'c': 'orez-open name:Filelight'})
 except Exception: pass
 # 2. a newer OREZ update file is waiting
 c = sh(['orez-install-update', '--check'])

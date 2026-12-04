@@ -1,3 +1,20 @@
+## 2026-12-04 first hardware result of 3.0 Glass and fixes: orez-experience 3.0.4-1
+
+Hardware evidence (owner's screenshots at 14:21 and 14:24, report of 14:19): 3.0.3-1 installed; layout script result `left=made tray-hide-fail right=made home=added cards=added`; three bars DO sit side by side on the bottom edge; ring clock, cards, bubbles, quick buttons, glass icons (100 made), wallpaper all appeared; sensors and `orez-status` return real values.
+
+Problems seen, with cause:
+- Bars not floating and still visible under a maximised window, wallpaper showing between them. Cause (read in plasma-desktop `Panel.qml`): a normal panel de-floats whenever a window touches it; only panels whose visibility mode is not NormalPanel always float. Fix: `hiding = "dodgewindows"`, `opacity = "translucent"`, plus `solid/` theme frames.
+- Tray still showed Wi-Fi and volume: `SystrayContainmentId` was not there yet when the panel had just been created. Fix: set `hiddenItems` in the fix-up run, when it exists.
+- Ring clock sat on top of his desktop icons (left three columns). Widget geometry cannot be set by script (`Widget::setGeometry` is a no-op), so the fix removes and re-adds the Home widget further right.
+- Owner does not want black-and-white icons: default icon style is now "color" (the app's own icon in its colours on the glass tile; an icon that is already a full plate fills the tile). White and grey remain in Icon Studio.
+- Bar-only launchers (NoDisplay) got no tile: now included.
+- "Disk nearly full" fired at 34 GB free: now only under 15 GB.
+- Clock on the right bar showed the date in two lines: `showDate=false`.
+
+Mechanism: `/usr/share/orez/glass-fix.js` + `fixes()` in the setup; mark `glass-fixes-3.0.4.done`. For a user who already accepted Glass it runs once at the next login without a question and shows a notice.
+
+Status: source implemented, package built, upgrade simulated in a container over a stand-in base. The fixes themselves are NOT hardware-tested (dodge mode, tray hiding, widget re-add).
+
 ## 2026-12-04 install failure fixed: orez-experience 3.0.3-1
 
 - Symptom on the owner's PC: Discover "Package failed to install" for 3.0.1 and 3.0.2.

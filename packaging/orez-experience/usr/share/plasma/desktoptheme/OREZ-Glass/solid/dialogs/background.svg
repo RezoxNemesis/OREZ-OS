@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="88" height="88" viewBox="0 0 88 88">
+<g id="topleft"><path d="M0,24 A24,24 0 0 1 24,0 L24,24 Z" fill="#17171a" fill-opacity="0.97"/><path d="M0,24 A24,24 0 0 1 24,0 L24,1 A23,23 0 0 0 1,24 Z" fill="#ffffff" fill-opacity="0.7"/></g>
+<g id="top"><rect x="24" y="0" width="40" height="24" fill="#17171a" fill-opacity="0.97"/><rect x="24" y="0" width="40" height="1" fill="#ffffff" fill-opacity="0.7"/></g>
+<g id="topright"><path d="M64,0 A24,24 0 0 1 88,24 L64,24 Z" fill="#17171a" fill-opacity="0.97"/><path d="M64,0 A24,24 0 0 1 88,24 L87,24 A23,23 0 0 0 64,1 Z" fill="#ffffff" fill-opacity="0.7"/></g>
+<g id="left"><rect x="0" y="24" width="24" height="40" fill="#17171a" fill-opacity="0.97"/><rect x="0" y="24" width="1" height="40" fill="#ffffff" fill-opacity="0.24"/></g>
+<rect id="center" x="24" y="24" width="40" height="40" fill="#17171a" fill-opacity="0.97"/>
+<g id="right"><rect x="64" y="24" width="24" height="40" fill="#17171a" fill-opacity="0.97"/><rect x="87" y="24" width="1" height="40" fill="#ffffff" fill-opacity="0.24"/></g>
+<g id="bottomleft"><path d="M0,64 L24,64 L24,88 A24,24 0 0 1 0,64 Z" fill="#17171a" fill-opacity="0.97"/><path d="M0,64 L1,64 A23,23 0 0 0 24,87 L24,88 A24,24 0 0 1 0,64 Z" fill="#ffffff" fill-opacity="0.24"/></g>
+<g id="bottom"><rect x="24" y="64" width="40" height="24" fill="#17171a" fill-opacity="0.97"/><rect x="24" y="87" width="40" height="1" fill="#ffffff" fill-opacity="0.24"/></g>
+<g id="bottomright"><path d="M64,64 L88,64 A24,24 0 0 1 64,88 Z" fill="#17171a" fill-opacity="0.97"/><path d="M88,64 A24,24 0 0 1 64,88 L64,87 A23,23 0 0 0 87,64 Z" fill="#ffffff" fill-opacity="0.24"/></g>
+<rect id="hint-top-margin" x="0" y="0" width="4" height="10" fill="#000000" fill-opacity="0"/>
+<rect id="hint-bottom-margin" x="0" y="0" width="4" height="10" fill="#000000" fill-opacity="0"/>
+<rect id="hint-left-margin" x="0" y="0" width="10" height="4" fill="#000000" fill-opacity="0"/>
+<rect id="hint-right-margin" x="0" y="0" width="10" height="4" fill="#000000" fill-opacity="0"/>
+</svg>

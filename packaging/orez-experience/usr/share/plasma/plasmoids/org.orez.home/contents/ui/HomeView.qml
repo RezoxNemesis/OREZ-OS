@@ -39,8 +39,8 @@ Item {
         }
         Column {
             anchors.centerIn: parent; spacing: -4 * v.u
-            Text { anchors.horizontalCenter: parent.horizontalCenter; text: Qt.formatTime(v.now, "h:mm AP").replace(/\s*[AaPp]\.?[Mm]\.?$/, ""); color: "white"; font.pixelSize: 84 * v.u; font.weight: Font.Light }
-            Text { anchors.horizontalCenter: parent.horizontalCenter; text: v.now.getHours() < 12 ? "AM" : "PM"; color: "white"; font.pixelSize: 30 * v.u; font.weight: Font.Normal }
+            Text { anchors.horizontalCenter: parent.horizontalCenter; text: Qt.formatTime(v.now, "h:mm AP").replace(/\s*[AaPp]\.?[Mm]\.?$/, ""); color: "white"; font.pixelSize: 72 * v.u; font.weight: Font.Light }
+            Text { anchors.horizontalCenter: parent.horizontalCenter; text: v.now.getHours() < 12 ? "AM" : "PM"; color: "white"; font.pixelSize: 26 * v.u; font.weight: Font.Normal }
         }
     }
     Column {
