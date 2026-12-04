@@ -1,3 +1,15 @@
+## 2026-12-04 OREZ 3.2: orez-experience 3.2.0-1
+
+Hardware evidence before this build (report 15:13): 3.1.0-1 installed through the Update Centre; `fixes: tray=ok-own clock=ok bars=3 cards=resized`; `orez-live all` runs on the PC (python dbus 1.4.0 present, KDE Connect installed but no phone linked, night light reads true); no QML errors from OREZ widgets in the journal; owner refers to the Island showing music at the top centre, so `IslandDialog` works on Plasma 6.6.7. The blank first dock icon is a corrupt `launchers` entry written by the 2.0 setup (tooltip shows a piece of the list).
+
+Owner's plan for this update: a proper Island with direct controls for music and for video playing in the background; his new wallpaper; further improvements chosen by the agent.
+- Island: pill shows the main thing (timer, heavy GPU work, playing or paused media, update, Creator Mode) with play and next on it; a click opens a panel with every MPRIS player (up to four): cover, title, app, draggable seek bar, previous, −10 s, play, +10 s, next, the player's own volume, "Open" (raise the app), and a timer row (5, 15, 25, 45, 60 min; rings and notifies at the end). Closes with its arrow or after 25 s without the mouse on it.
+- `orez-live player <id> …` and `orez-live timer …`; `all` now also returns `players` and `timer`.
+- Wallpaper `OREZ-Ink-SleepingUnderTheTree` added to the set (not applied automatically).
+- Alt+Tab switched once to KWin's `thumbnail_grid` layout.
+- `orez-dock clean` (asked first, bar copy saved first) removes launcher entries that point to nothing; Control Centre tile.
+Evidence (container): `orez-live timer/all` run; Island pill, timer pill and open panel rendered offscreen (`OREZ_3.2_island_render.png`); JS and shell syntax; upgrade simulated. NOT hardware-tested: MPRIS seek/SetPosition/Volume/Raise per player (browsers often report no Volume and cannot be raised), dialog resize when the panel opens, timer sound, `orez-dock clean`, the Alt+Tab layout name.
+
 ## 2026-12-04 15:11 owner report: Update Centre works on hardware
 
 Owner states he installs updates through Control Centre → Check for update: it finds the newest file in `Videos/VideoStudio/Claude outputs/OREZ/`, he types his password, and the update takes effect without a restart. So `orez-install-update` + `update-helper` (pkexec) + the setup re-run are hardware-confirmed by the owner (no log read by the agent). Delivery from now on: put the new `.deb` in that folder and tell him to press Check for update.

@@ -2,6 +2,7 @@
 # OREZ Dock Keeper: keeps dated copies of your bar and desktop layout so a reset can be undone.
 #   orez-dock save [--quiet]   keep a copy if the layout changed (runs once at each login)
 #   orez-dock restore          choose a copy and put it back
+#   orez-dock clean           remove pinned entries that point to nothing (asks first)
 #   orez-dock list
 set -u
 cfg="${XDG_CONFIG_HOME:-$HOME/.config}"; src="$cfg/plasma-org.kde.plasma.desktop-appletsrc"; keep="$cfg/orez/dock-backups"; mkdir -p "$keep"
@@ -28,5 +29,13 @@ case "${1:-save}" in
     else
       kquitapp6 plasmashell >/dev/null 2>&1; sleep 2; cp -p "$pick" "$src"; (kstart plasmashell >/dev/null 2>&1 || plasmashell >/dev/null 2>&1 &)
     fi;;
-  *) echo "usage: orez-dock save|restore|list" >&2; exit 2;;
+  clean)
+    # Removes pinned entries that point to nothing (for example the blank first icon left by the 2.0 update). Only when you ask.
+    kdialog --title "OREZ Dock Keeper" --yesno "Remove dock icons that point to nothing?\n\nYour real pinned apps stay, in their order. A copy of the bar is saved first, so Restore my bar can undo this." || exit 0
+    "$0" save >/dev/null 2>&1
+    js='var out=[];var ps=panels();for(var i=0;i<ps.length;i++){var ws=ps[i].widgets();for(var j=0;j<ws.length;j++){var w=ws[j];if(w.type!="org.kde.plasma.icontasks"&&w.type!="org.kde.plasma.taskmanager"){continue;}w.currentConfigGroup=["General"];var raw=w.readConfig("launchers","");var parts=String(raw).split(",");var keep=[],seen={},bad=0;for(var k=0;k<parts.length;k++){var e=parts[k].replace(/\\/g,"").trim();var ok=/^applications:[A-Za-z0-9_.@+-]+\.desktop$/.test(e)||/^preferred:\/\/[a-z]+$/.test(e)||/^file:\/\/.+\.desktop$/.test(e);if(ok&&e.indexOf("applications:")==0){try{ok=applicationExists(e.substring(13));}catch(x){}}if(ok&&!seen[e]){seen[e]=1;keep.push(e);}else{bad++;}}if(bad>0){w.writeConfig("launchers",keep);w.reloadConfig();}out.push("kept="+keep.length+" removed="+bad);}}print(out.join(" "));'
+    res="no qdbus"; for q in qdbus6 qdbus-qt6 qdbus; do command -v "$q" >/dev/null 2>&1 && { res="$("$q" org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "$js" 2>&1)"; break; }; done
+    echo "$(date '+%F %T') clean $res" >> "$keep/history.log"
+    kdialog --title "OREZ Dock Keeper" --passivepopup "Dock cleaned: $res" 8;;
+  *) echo "usage: orez-dock save|restore|list|clean" >&2; exit 2;;
 esac

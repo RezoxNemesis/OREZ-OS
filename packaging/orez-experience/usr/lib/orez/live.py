@@ -5,6 +5,8 @@ Runs as the user. No network unless the owner switched weather on.
   orez-live all                 media + phone + toggles + notices for the cards and the Island
   orez-live home                weather line (if on) and time-of-day wallpaper (if on) for the ring clock
   orez-live media play|next|prev
+  orez-live player <id> play|next|prev|seek <±s>|pos <s>|vol <0-100>|raise
+  orez-live timer start <minutes> [label] | stop
   orez-live toggle night|creator|dnd
   orez-live phone ring|clip|files
   orez-live set weather|daywall on|off
@@ -98,6 +100,77 @@ def media(action=None):
                 out.update(ok=True, title=sh(['playerctl', 'metadata', 'title']) or 'Playing', artist=sh(['playerctl', 'metadata', 'artist']),
                            art=sh(['playerctl', 'metadata', 'mpris:artUrl']), playing=(st == 'Playing'))
     return out
+
+
+def players(act_id=None, action=None, arg=None):
+    """Every media player on this PC (music apps, and browsers playing a video in the background), newest playing first."""
+    out = []
+    try:
+        dbus, bus = _bus()
+    except Exception:
+        return out
+    for n in sorted(x for x in bus.list_names() if x.startswith('org.mpris.MediaPlayer2.')):
+        try:
+            o = bus.get_object(n, '/org/mpris/MediaPlayer2')
+            props = dbus.Interface(o, 'org.freedesktop.DBus.Properties')
+            P_ = 'org.mpris.MediaPlayer2.Player'
+            if act_id == n and action:
+                pl = dbus.Interface(o, P_)
+                md0 = props.Get(P_, 'Metadata')
+                if action == 'play': pl.PlayPause()
+                elif action == 'next': pl.Next()
+                elif action == 'prev': pl.Previous()
+                elif action == 'seek': pl.Seek(dbus.Int64(int(float(arg or 0) * 1e6)))
+                elif action == 'pos' and md0 and 'mpris:trackid' in md0: pl.SetPosition(md0['mpris:trackid'], dbus.Int64(int(float(arg or 0) * 1e6)))
+                elif action == 'vol': props.Set(P_, 'Volume', dbus.Double(max(0.0, min(1.0, float(arg or 0) / 100.0))))
+                elif action == 'raise': dbus.Interface(o, 'org.mpris.MediaPlayer2').Raise()
+                time.sleep(0.2)
+            st = str(props.Get(P_, 'PlaybackStatus'))
+            if st not in ('Playing', 'Paused'):
+                continue
+            md = props.Get(P_, 'Metadata') or {}
+            def g(key, default):
+                try: return props.Get(P_, key)
+                except Exception: return default
+            try: ident = str(props.Get('org.mpris.MediaPlayer2', 'Identity'))
+            except Exception: ident = n.split('.')[3] if len(n.split('.')) > 3 else 'Player'
+            art = md.get('xesam:artist', [])
+            vol = g('Volume', -1)
+            out.append({'id': n, 'app': ident, 'title': str(md.get('xesam:title', '')) or ident, 'artist': ', '.join(str(a) for a in art) if art else '',
+                        'art': str(md.get('mpris:artUrl', '')), 'playing': st == 'Playing', 'pos': int(g('Position', 0)) / 1e6,
+                        'len': int(md.get('mpris:length', 0)) / 1e6, 'seek': bool(g('CanSeek', False)), 'next': bool(g('CanGoNext', False)),
+                        'vol': int(round(float(vol) * 100)) if vol != -1 else -1})
+        except Exception:
+            continue
+    out.sort(key=lambda p: (0 if p['playing'] else 1, p['app']))
+    return out[:4]
+
+
+# ---------------------------------------------------------------- timer
+def timer(action=None, arg=None, label=None):
+    p = os.path.join(STATE, 'timer.json')
+    if action == 'start':
+        try: mins = max(1, min(600, int(float(arg or 25))))
+        except ValueError: mins = 25
+        json.dump({'end': time.time() + mins * 60, 'total': mins * 60, 'label': label or ('%d min timer' % mins)}, open(p, 'w'))
+    elif action == 'stop':
+        try: os.remove(p)
+        except OSError: pass
+    try:
+        t = json.load(open(p))
+    except Exception:
+        return {'active': False, 'left': 0, 'total': 0, 'label': ''}
+    left = t['end'] - time.time()
+    if left <= 0:
+        try: os.remove(p)
+        except OSError: pass
+        if have('notify-send'):
+            sh(['notify-send', '-a', 'OREZ Island', '-i', 'orez-control', '-u', 'critical', 'Time is up', t.get('label', 'Timer finished')])
+        for snd in ('/usr/share/sounds/ocean/stereo/alarm-clock-elapsed.oga', '/usr/share/sounds/freedesktop/stereo/alarm-clock-elapsed.oga', '/usr/share/sounds/freedesktop/stereo/complete.oga'):
+            if os.path.exists(snd) and have('pw-play'):
+                subprocess.Popen(['pw-play', snd], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True); break
+        return {'active': False, 'left': 0, 'total': t.get('total', 0), 'label': t.get('label', ''), 'done': True}
+    return {'active': True, 'left': int(left), 'total': t.get('total', 0), 'label': t.get('label', '')}
 
 
 # ---------------------------------------------------------------- phone (KDE Connect)
@@ -224,6 +297,10 @@ def main():
     a = sys.argv[1:] or ['all']
     if a[0] == 'media':
         print(json.dumps(media(a[1] if len(a) > 1 else None)))
+    elif a[0] == 'player' and len(a) > 2:
+        print(json.dumps({'players': players(a[1], a[2], a[3] if len(a) > 3 else None)}))
+    elif a[0] == 'timer':
+        print(json.dumps({'timer': timer(a[1] if len(a) > 1 else None, a[2] if len(a) > 2 else None, ' '.join(a[3:]) if len(a) > 3 else None)}))
     elif a[0] == 'toggle':
         print(json.dumps(toggles(a[1] if len(a) > 1 else None)))
     elif a[0] == 'phone':
@@ -243,7 +320,11 @@ def main():
             out['wallpaper'] = daywall()
         print(json.dumps(out))
     else:
-        print(json.dumps({'media': media(), 'phone': phone(), 'toggles': toggles(), 'notices': cached('notices.json', 120, notices)}))
+        pl = players()
+        best = pl[0] if pl else None
+        md = {'ok': bool(best), 'title': best['title'] if best else '', 'artist': best['artist'] if best else '', 'art': best['art'] if best else '',
+              'playing': bool(best and best['playing']), 'pos': best['pos'] if best else 0, 'len': best['len'] if best else 0, 'player': best['id'] if best else ''}
+        print(json.dumps({'media': md, 'players': pl, 'timer': timer(), 'phone': phone(), 'toggles': toggles(), 'notices': cached('notices.json', 120, notices)}))
 
 
 if __name__ == '__main__':

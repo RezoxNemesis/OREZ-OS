@@ -5,7 +5,7 @@
 set -u
 cfg="${XDG_CONFIG_HOME:-$HOME/.config}/orez"; mkdir -p "$cfg"
 mark="$cfg/experience-3.0-final.done"; laymark="$cfg/glass-layout-2.done"
-fixmark="$cfg/glass-fixes-3.1.0.done"
+fixmark="$cfg/glass-fixes-3.2.0.done"
 qd=""; for q in qdbus6 qdbus-qt6 qdbus; do command -v "$q" >/dev/null 2>&1 && { qd="$q"; break; }; done
 fixes() {   # corrections found on the first hardware test; safe to repeat
   [ -n "$qd" ] || return 0
@@ -15,6 +15,11 @@ fixes() {   # corrections found on the first hardware test; safe to repeat
   fr="$("$qd" org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "var MOVE_HOME = $mh; var RESIZE_CARDS = $rc;
 $(cat /usr/share/orez/glass-fix.js)" 2>&1 | tr '\n' ' ')"
   [ -e "$cfg/glass-fixes-3.0.4.done" ] || echo moved > "$cfg/glass-fixes-3.0.4.done"
+  # 3.2: Alt+Tab shows large window previews in a grid (once; change it back in System Settings > Window Management > Task Switcher)
+  if [ ! -e "$cfg/tabbox-3.2.done" ] && command -v kwriteconfig6 >/dev/null 2>&1; then
+    kwriteconfig6 --file kwinrc --group TabBox --key LayoutName thumbnail_grid; echo done > "$cfg/tabbox-3.2.done"
+    "$qd" org.kde.KWin /KWin reconfigure >/dev/null 2>&1
+  fi
   # notices appear bottom-right; "close to the bell" put them half off the screen beside the small left bar
   command -v kwriteconfig6 >/dev/null 2>&1 && kwriteconfig6 --notify --file plasmanotifyrc --group Notifications --key PopupPosition BottomRight
   if [ -e "$cfg/icons-colour.done" ]; then fi="$(orez-icons --apply 2>&1 | tail -1)"; else fi="$(orez-icons --apply color 2>&1 | tail -1)"; echo done > "$cfg/icons-colour.done"; fi   # your Icon Studio choice is kept after the first time
@@ -23,8 +28,8 @@ $(cat /usr/share/orez/glass-fix.js)" 2>&1 | tr '\n' ' ')"
 if [ -e "$mark" ] && [ "${1:-}" != "--again" ]; then
   if grep -q '^done' "$mark" 2>/dev/null && [ ! -e "$fixmark" ]; then
     sleep 12; orez-dock save >/dev/null 2>&1; fixes
-    report="$(orez-doctor 2>/dev/null)"; printf '\n===== update 3.1.0 =====\n%s\n' "$(cat "$fixmark" 2>/dev/null)" >> "$report" 2>/dev/null
-    command -v kdialog >/dev/null 2>&1 && kdialog --title "OREZ 3.1" --passivepopup "OREZ 3.1 is on: Island, Now Playing, Nexus, quick switches, day ring, bigger dock. Right-click the ring clock for notes, weather and wallpaper by time." 14
+    report="$(orez-doctor 2>/dev/null)"; printf '\n===== update 3.2.0 =====\n%s\n' "$(cat "$fixmark" 2>/dev/null)" >> "$report" 2>/dev/null
+    command -v kdialog >/dev/null 2>&1 && kdialog --title "OREZ 3.2" --passivepopup "OREZ 3.2 is on: click the Island to open it. It controls every song and background video, and has a timer." 14
   fi
   exit 0
 fi

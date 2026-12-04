@@ -16,4 +16,5 @@ PlasmaCore.Dialog {
     x: Math.round((Screen.width - width) / 2)
     y: 14
     mainItem: IslandView { id: content; width: implicitWidth; height: implicitHeight }
+    onWidthChanged: x = Math.round((Screen.width - width) / 2)
 }
