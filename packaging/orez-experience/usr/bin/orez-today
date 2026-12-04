@@ -1,0 +1,51 @@
+#!/usr/bin/env python3
+"""Prints, as JSON, the real things on this PC that need attention today. Read by the OREZ Cards widget.
+Each item: {"t": text shown, "c": command run when clicked (may be empty)}. Only local checks, no network."""
+import glob, json, os, shutil, subprocess, time
+home = os.path.expanduser('~'); items = []
+def sh(cmd, t=4):
+    try: return subprocess.run(cmd, capture_output=True, text=True, timeout=t).stdout.strip()
+    except Exception: return ''
+# 1. disk space
+try:
+    u = shutil.disk_usage(home); free = u.free / 2**30
+    if u.free / u.total < 0.10 or free < 20: items.append({'t': 'Disk nearly full: %d GB free' % free, 'c': 'orez-open name:Filelight'})
+except Exception: pass
+# 2. a newer OREZ update file is waiting
+c = sh(['orez-update', '--check'])
+if 'file=' in c and not c.endswith('file=none'): items.append({'t': 'OREZ update ready to install', 'c': 'orez-update'})
+# 3. system updates downloaded by Discover / apt
+try:
+    ac = '/usr/lib/update-notifier/apt-check'
+    if os.path.exists(ac):
+        n = subprocess.run([ac], capture_output=True, text=True, timeout=8).stderr.strip()   # prints "updates;security" on stderr
+        if ';' in n and int(n.split(';')[0]) >= 25: items.append({'t': '%s system updates waiting' % n.split(';')[0], 'c': 'plasma-discover --mode update'})
+except Exception: pass
+if os.path.exists('/var/run/reboot-required'): items.append({'t': 'Restart needed to finish an update', 'c': ''})
+# 4. Creator Mode still on (no sleep, full power)
+try:
+    pid = int(open(os.path.join(os.environ.get('XDG_STATE_HOME', os.path.join(home, '.local/state')), 'orez', 'creator-mode.pid')).read())
+    os.kill(pid, 0); items.append({'t': 'Creator Mode is on (PC will not sleep)', 'c': 'orez-control'})
+except Exception: pass
+# 5. GPU hot or busy: a render is probably running
+g = sh(['nvidia-smi', '--query-gpu=utilization.gpu,temperature.gpu', '--format=csv,noheader,nounits'])
+try:
+    util, temp = [int(x) for x in g.split(',')[:2]]
+    if temp >= 83: items.append({'t': 'GPU is hot: %d°C' % temp, 'c': 'orez-pulse --show'})
+    elif util >= 90: items.append({'t': 'GPU busy at %d%% (render running?)' % util, 'c': 'orez-pulse --show'})
+except Exception: pass
+# 6. a finished render or export from the last 12 hours in the VideoStudio folder
+try:
+    best = None
+    for f in glob.glob(os.path.join(home, 'Videos', 'VideoStudio', '*.mp4')) + glob.glob(os.path.join(home, 'Videos', 'VideoStudio', '*', '*.mp4')):
+        m = os.path.getmtime(f)
+        if time.time() - m < 12 * 3600 and (best is None or m > best[0]): best = (m, f)
+    if best: items.append({'t': 'New video: ' + os.path.basename(best[1])[:28], 'c': "xdg-open '%s'" % os.path.dirname(best[1]).replace("'", "'\\''")})
+except Exception: pass
+# 7. the bar lost pinned apps since the last saved copy
+try:
+    log = open(os.path.join(os.environ.get('XDG_CONFIG_HOME', os.path.join(home, '.config')), 'orez', 'dock-backups', 'history.log')).read().strip().splitlines()
+    cnt = [int(l.split('pinned=')[1].split()[0]) for l in log[-2:]]
+    if len(cnt) == 2 and cnt[1] < cnt[0] - 1: items.append({'t': 'Your bar lost pinned apps. Restore?', 'c': 'orez-dock restore'})
+except Exception: pass
+print(json.dumps(items[:5]))

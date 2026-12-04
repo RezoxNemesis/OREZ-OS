@@ -41,11 +41,14 @@ def save_settings(s):
     json.dump(s, open(os.path.join(CONF, 'icons.json'), 'w'))
 
 
-def app_icons():
-    """{icon name or path: app name} for every launcher the user can see."""
-    found = {}
+def app_entries():
+    """[(desktop file, icon name or path, app name)] for every launcher the user can see."""
+    out, seen = [], set()
     for d in APP_DIRS:
         for f in sorted(glob.glob(os.path.join(d, '*.desktop'))):
+            key = os.path.basename(f) if d != os.path.join(HOME, 'Desktop') else f
+            if key in seen:
+                continue          # a user copy hides the system file of the same name
             cp = configparser.RawConfigParser(strict=False)
             cp.optionxform = str
             try:
@@ -53,12 +56,104 @@ def app_icons():
                 e = cp['Desktop Entry']
             except Exception:
                 continue
+            seen.add(key)
             if e.get('Type', 'Application') != 'Application' or e.get('NoDisplay', 'false').lower() == 'true':
                 continue
-            ic = e.get('Icon', '').strip()
-            if ic and ic not in found:
-                found[ic] = e.get('Name', ic)
+            out.append((f, e.get('X-OREZ-OldIcon', e.get('Icon', '')).strip(), e.get('Name', os.path.basename(f)[:-8])))
+    return out
+
+
+def app_icons():
+    found = {}
+    for f, ic, name in app_entries():
+        if ic and ic not in found:
+            found[ic] = name
     return found
+
+
+def slug(path_or_name):
+    import hashlib, re
+    base = re.sub(r'[^A-Za-z0-9_.-]+', '-', os.path.splitext(os.path.basename(path_or_name))[0]).strip('-') or 'app'
+    return 'orez-forced-%s-%s' % (base[:40], hashlib.sha1(path_or_name.encode()).hexdigest()[:8])
+
+
+def set_icon_line(text, icon, keep_old=None):
+    """Rewrites Icon= inside [Desktop Entry] only; remembers the old value once in X-OREZ-OldIcon."""
+    lines, out, inside, done, has_old = text.splitlines(), [], False, False, 'X-OREZ-OldIcon=' in text
+    for ln in lines:
+        if ln.startswith('['):
+            if inside and not done:
+                out.append('Icon=' + icon); done = True
+            inside = ln.strip() == '[Desktop Entry]'
+        if inside and ln.startswith('Icon='):
+            if keep_old is not None and not has_old:
+                out.append('X-OREZ-OldIcon=' + keep_old)
+            out.append('Icon=' + icon); done = True
+            continue
+        out.append(ln)
+    if inside and not done:
+        if keep_old is not None and not has_old:
+            out.append('X-OREZ-OldIcon=' + keep_old)
+        out.append('Icon=' + icon)
+    return '\n'.join(out) + '\n'
+
+
+def force_launcher(desktop_file, old_icon, new_icon):
+    """Points one launcher at its glass icon. User files are edited in place (old value kept inside the file);
+    system files get a user copy of the same name, marked X-OREZ-Shadow, which hides the system one."""
+    try:
+        text = open(desktop_file, encoding='utf-8', errors='replace').read()
+    except Exception:
+        return False
+    user_apps = os.path.join(DATA, 'applications')
+    try:
+        if os.access(desktop_file, os.W_OK) and (desktop_file.startswith(HOME + os.sep)):
+            mode = os.stat(desktop_file).st_mode
+            open(desktop_file, 'w', encoding='utf-8').write(set_icon_line(text, new_icon, old_icon))
+            os.chmod(desktop_file, mode)
+        else:
+            os.makedirs(user_apps, exist_ok=True)
+            dest = os.path.join(user_apps, os.path.basename(desktop_file))
+            if os.path.exists(dest):
+                return False
+            body = set_icon_line(text, new_icon, old_icon)
+            body = body.replace('[Desktop Entry]\n', '[Desktop Entry]\nX-OREZ-Shadow=true\n', 1)
+            open(dest, 'w', encoding='utf-8').write(body)
+        return True
+    except Exception:
+        return False
+
+
+def unforce_all():
+    """Classic: undo every forced launcher."""
+    n = 0
+    for d in (os.path.join(DATA, 'applications'), os.path.join(HOME, 'Desktop')):
+        for f in glob.glob(os.path.join(d, '*.desktop')):
+            try:
+                text = open(f, encoding='utf-8', errors='replace').read()
+            except Exception:
+                continue
+            if 'X-OREZ-Shadow=true' in text:
+                os.remove(f); n += 1
+            elif 'X-OREZ-OldIcon=' in text:
+                old = [l for l in text.splitlines() if l.startswith('X-OREZ-OldIcon=')][0].split('=', 1)[1]
+                keep = [l for l in text.splitlines() if not l.startswith('X-OREZ-OldIcon=')]
+                keep = [('Icon=' + old) if l.startswith('Icon=orez-forced-') else l for l in keep]
+                if not old:
+                    keep = [l for l in keep if l != 'Icon=']
+                mode = os.stat(f).st_mode
+                open(f, 'w', encoding='utf-8').write('\n'.join(keep) + '\n'); os.chmod(f, mode); n += 1
+    return n
+
+
+def letter_source(label):
+    """For an app with no icon at all: its first letter, so it still gets a tile."""
+    from PySide6.QtGui import QFont
+    img = QImage(S, S, QImage.Format_ARGB32); img.fill(Qt.transparent)
+    q = QPainter(img); q.setRenderHint(QPainter.Antialiasing)
+    f = QFont(); f.setPixelSize(int(S * 0.78)); f.setWeight(QFont.DemiBold); q.setFont(f); q.setPen(QColor(255, 255, 255))
+    q.drawText(QRectF(0, 0, S, S), Qt.AlignCenter, (label.strip()[:1] or '?').upper()); q.end()
+    return img
 
 
 def shape_path(shape, r):
@@ -183,10 +278,12 @@ def crop_to_content(img):
     return img.copy(min(xs), min(ys), max(xs) - min(xs) + 2, max(ys) - min(ys) + 2)
 
 
-def make_tile(name, shape='squircle', style='white'):
-    src = load_source(name)
+def make_tile(name, shape='squircle', style='white', label=None):
+    src = load_source(name) if name else None
     if src is None:
-        return None
+        if label is None:
+            return None
+        src = letter_source(label)
     g = glyph_from(src.scaled(128, 128, Qt.IgnoreAspectRatio, Qt.SmoothTransformation), style)
     if g is None:
         return None
@@ -223,7 +320,7 @@ def make_tile(name, shape='squircle', style='white'):
     return img
 
 
-def build(dest, shape, style, log=None):
+def build(dest, shape, style, log=None, force=False):
     QIcon.setThemeSearchPaths([d for d in ICON_DIRS if os.path.isdir(d)])
     QIcon.setThemeName(BASE_THEME if any(os.path.isdir(os.path.join(d, BASE_THEME)) for d in ICON_DIRS) else 'hicolor')
     QIcon.setFallbackThemeName('hicolor')
@@ -231,18 +328,27 @@ def build(dest, shape, style, log=None):
     shutil.rmtree(tmp, ignore_errors=True)
     apps = os.path.join(tmp, '256x256', 'apps')
     os.makedirs(apps)
-    done, skipped = 0, []
-    for name, label in sorted(app_icons().items()):
-        if os.path.isabs(name):
-            skipped.append(label); continue          # a launcher that points at a file cannot be themed
-        try:
-            img = make_tile(name, shape, style)
-        except Exception as e:                       # one odd icon must not stop the rest
-            img = None
-        if img is None:
-            skipped.append(label); continue
-        img.save(os.path.join(apps, name.replace('/', '_') + '.png'))
-        done += 1
+    done, skipped, made = 0, [], {}
+    for desktop_file, name, label in app_entries():
+        forced = (not name) or os.path.isabs(name)
+        out_name = slug(name or desktop_file) if forced else name.replace('/', '_')
+        if out_name not in made:
+            try:
+                img = make_tile(name, shape, style, label)
+            except Exception:               # one odd icon must not stop the rest
+                img = None
+            if img is None:
+                try:
+                    img = make_tile('', shape, style, label)
+                except Exception:
+                    img = None
+            if img is None:
+                skipped.append(label); continue
+            img.save(os.path.join(apps, out_name + '.png'))
+            made[out_name] = True
+            done += 1
+        if forced and force and not force_launcher(desktop_file, name, out_name):
+            skipped.append(label)
     open(os.path.join(tmp, 'index.theme'), 'w').write(
         '[Icon Theme]\nName=OREZ Glass\nComment=Black-and-white glass tiles made from each app\'s own icon\n'
         'Inherits=%s,breeze,hicolor\nDirectories=256x256/apps\n\n[256x256/apps]\nSize=256\nContext=Applications\nType=Scalable\nMinSize=16\nMaxSize=512\n' % BASE_THEME)
@@ -254,11 +360,17 @@ def build(dest, shape, style, log=None):
 
 
 def switch_theme(name):
-    subprocess.call(['kwriteconfig6', '--file', 'kdeglobals', '--group', 'Icons', '--key', 'Theme', name],
-                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    try:
+        subprocess.call(['kwriteconfig6', '--file', 'kdeglobals', '--group', 'Icons', '--key', 'Theme', name],
+                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except Exception:
+        return False
     for pat in ('/usr/lib/*/libexec/plasma-changeicons', '/usr/libexec/plasma-changeicons', '/usr/lib/*/libexec/kf6/plasma-changeicons'):
         for exe in glob.glob(pat):
-            subprocess.call([exe, name], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            try:
+                subprocess.call([exe, name], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            except Exception:
+                pass
             return True
     return False
 
@@ -286,7 +398,7 @@ def apply(shape=None, style=None):
     if style: s['glyph'] = style
     save_settings(s)
     remember_previous()
-    done, skipped = build(THEME_DIR, s['shape'], s.get('glyph', 'white'))
+    done, skipped = build(THEME_DIR, s['shape'], s.get('glyph', 'white'), force=True)
     switch_theme('OREZ-Glass')
     return done, skipped
 
@@ -303,7 +415,7 @@ def studio():
                     'QPushButton:hover{background:#242426} QPushButton#go{background:#ededed;color:#0a0a0a} QComboBox{background:#18181a;border:1px solid #3a3a3c;border-radius:10px;padding:6px 10px} QLabel#sub{color:#8c8c8c}')
     v = QVBoxLayout(w); v.setContentsMargins(24, 22, 24, 22); v.setSpacing(14)
     t = QLabel('Icon Studio'); t.setStyleSheet('font-size:20px;font-weight:600'); v.addWidget(t)
-    sub = QLabel('Every app icon becomes a black-and-white glass tile, made from the app\'s own icon.'); sub.setObjectName('sub'); sub.setWordWrap(True); v.addWidget(sub)
+    sub = QLabel('Every app gets a black-and-white glass tile, made from the app\'s own icon. Apps without an icon get their first letter.'); sub.setObjectName('sub'); sub.setWordWrap(True); v.addWidget(sub)
     row = QHBoxLayout(); row.addWidget(QLabel('Shape'))
     shape = QComboBox(); shape.addItems(['Squircle', 'Circle', 'Rounded square']); shape.setCurrentIndex(SHAPES.index(s.get('shape', 'squircle'))); row.addWidget(shape)
     row.addSpacing(18); row.addWidget(QLabel('Symbol'))
@@ -330,7 +442,7 @@ def studio():
         status.setText('%d icons made. Log out and in once to see them everywhere.' % done)
 
     def do_classic():
-        switch_theme(previous_theme()); status.setText('Classic icons are back. Log out and in once to see them everywhere.')
+        unforce_all(); switch_theme(previous_theme()); status.setText('Classic icons are back. Log out and in once to see them everywhere.')
     go.clicked.connect(do_apply); classic.clicked.connect(do_classic)
     refresh(); w.show()
     sys.exit(app.exec())
@@ -343,7 +455,7 @@ def main():
         from PySide6.QtGui import QGuiApplication
         app = QGuiApplication(sys.argv[:1])
         if a[0] == '--classic':
-            switch_theme(previous_theme()); print('classic'); return
+            print('restored launchers: %d' % unforce_all()); switch_theme(previous_theme()); print('classic'); return
         if a[0] == '--build':
             s = settings(); print(build(a[1], a[2] if len(a) > 2 else s['shape'], a[3] if len(a) > 3 else s.get('glyph', 'white'))[0]); return
         done, skipped = apply()

@@ -53,7 +53,7 @@ for (var d = 0; d < ds.length; d++) {
     try { g = screenGeometry(ds[d].screen); } catch (e) { }
     var W = g.width, H = g.height;
     if (!have["org.orez.home"]) {
-        try { ds[d].addWidget("org.orez.home", Math.round(W * 0.085), Math.round(H * 0.09), Math.round(W * 0.60), Math.round(H * 0.62)); log.push("home=added"); }
+        try { ds[d].addWidget("org.orez.home", Math.round(W * 0.085), Math.round(H * 0.09), Math.round(W * 0.60), Math.round(H * 0.50)); log.push("home=added"); }
         catch (e) { try { ds[d].addWidget("org.orez.home"); log.push("home=added-default"); } catch (e2) { log.push("home-fail:" + e2); } }
     }
     if (!have["org.orez.cards"]) {

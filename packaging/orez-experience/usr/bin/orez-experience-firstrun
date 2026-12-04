@@ -9,7 +9,7 @@ mark="$cfg/experience-3.0.done"; laymark="$cfg/glass-layout.done"
 [ "${1:-}" = "--again" ] || sleep 12
 command -v kdialog >/dev/null 2>&1 || exit 0
 orez-dock save >/dev/null 2>&1      # a copy of the bar as it is now, before anything changes
-kdialog --title "OREZ 3.0 Glass" --yesno "OREZ 3.0 Glass is installed.\n\n• Black-and-white glass look for bars, menus and windows\n• Every app icon as a glass tile (Icon Studio)\n• Top bar and a centred dock. Your pinned apps stay, in your order\n• Home on the desktop: clock, Ask Orez, your apps, System, Tasks\n• 12 new ink wallpapers, Float video windows, Update Centre, Dock Keeper\n\nApply the Glass look now?\n(A copy of your current bar was just saved. Control Centre → Restore my bar puts it back.)" || { echo declined > "$mark"; exit 0; }
+kdialog --title "OREZ 3.0 Glass" --yesno "OREZ 3.0 Glass is installed.\n\n• Black-and-white glass look for bars, menus and windows\n• Every app forced into the glass icon look (Icon Studio can undo it)\n• Top bar and a centred dock. Your pinned apps stay, in your order\n• Home on the desktop: clock, greeting by time of day, your apps, System, Today\n• 12 new ink wallpapers, Float video windows, Update Centre, Dock Keeper\n\nApply the Glass look now?\n(A copy of your current bar was just saved. Control Centre → Restore my bar puts it back.)" || { echo declined > "$mark"; exit 0; }
 qd=""; for q in qdbus6 qdbus-qt6 qdbus; do command -v "$q" >/dev/null 2>&1 && { qd="$q"; break; }; done
 res="skipped"
 if [ ! -e "$laymark" ] && [ -n "$qd" ]; then

@@ -6,6 +6,8 @@ Item {
     property real ram: 0
     property real gpu: 0
     property var tasks: []            // [{t: "text", d: false}]
+    property var notices: []          // [{t: "text", c: "command"}] real things on this PC that need attention
+    signal act(string cmd)
     signal tasksEdited(var list)
     signal openSystem()
     readonly property real u: Math.max(0.6, width / 360)
@@ -53,11 +55,20 @@ Item {
         Glass {
             id: tcard
             width: parent.width; radius: 24 * v.u
-            height: (66 + Math.max(1, v.tasks.length) * 32 + 62) * v.u
-            Text { x: 22 * v.u; y: 16 * v.u; text: "Tasks"; color: "white"; font.pixelSize: 19 * v.u; font.weight: Font.DemiBold }
+            height: (66 + (v.notices.length + Math.max(1, v.tasks.length)) * 32 + 62) * v.u
+            Text { x: 22 * v.u; y: 16 * v.u; text: "Today"; color: "white"; font.pixelSize: 19 * v.u; font.weight: Font.DemiBold }
             Column {
                 x: 24 * v.u; y: 54 * v.u; width: parent.width - 44 * v.u; spacing: 8 * v.u
-                Text { visible: v.tasks.length === 0; text: "Nothing to do. Add a task below."; color: Qt.rgba(1, 1, 1, 0.6); font.pixelSize: 15 * v.u; height: 24 * v.u }
+                Repeater {
+                    model: v.notices
+                    Item {
+                        width: parent.width; height: 24 * v.u
+                        Rectangle { id: dot; width: 9 * v.u; height: width; radius: width / 2; color: "white"; anchors.verticalCenter: parent.verticalCenter; x: 5 * v.u }
+                        Text { anchors.left: dot.right; anchors.leftMargin: 20 * v.u; anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideRight; text: modelData.t + (modelData.c ? "  ›" : ""); color: "white"; font.pixelSize: 16 * v.u; font.weight: Font.DemiBold }
+                        MouseArea { anchors.fill: parent; enabled: !!modelData.c; cursorShape: Qt.PointingHandCursor; onClicked: v.act(modelData.c) }
+                    }
+                }
+                Text { visible: v.tasks.length === 0; text: v.notices.length ? "No tasks of your own yet." : "All clear. Add a task below."; color: Qt.rgba(1, 1, 1, 0.6); font.pixelSize: 15 * v.u; height: 24 * v.u }
                 Repeater {
                     model: v.tasks
                     Item {
