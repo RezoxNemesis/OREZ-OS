@@ -1,5 +1,5 @@
 // OREZ Glass layout, version 2: three floating bars along the bottom and the Home desktop.
-// Run once, by the owner's choice, through Plasma's own scripting. FOLDERS is put in front of this text by the setup.
+// Run once, by the owner's choice, through Plasma's own scripting.
 // It never rewrites the list of pinned apps: the middle bar is the owner's existing bar, kept with its launchers in their order.
 var log = [];
 function has(p, type) { var ws = p.widgets(); for (var i = 0; i < ws.length; i++) { if (ws[i].type == type) { return true; } } return false; }
@@ -57,17 +57,7 @@ for (var d = 0; d < ds.length; d++) {
     function add(type, x, y, w, h) { try { return ds[d].addWidget(type, x, y, w, h); } catch (e) { try { return ds[d].addWidget(type); } catch (e2) { log.push(type + "-fail"); return null; } } }
     if (!have["org.orez.home"]) { if (add("org.orez.home", x0, Math.round(H * 0.06), Math.round(W * 0.38), Math.round(H * 0.31))) { log.push("home=added"); } }
     if (!have["org.orez.cards"]) { if (add("org.orez.cards", Math.round(W * 0.78), Math.round(H * 0.04), Math.round(W * 0.20), Math.round(H * 0.60))) { log.push("cards=added"); } }
-    if (!have["org.orez.folder"] && typeof FOLDERS !== "undefined") {
-        var plan = [["Tools", "square", 190, 230], ["Create", "rectangle", 352, 176], ["Games", "rectangle", 352, 176], ["Web", "circle", 230, 262]];
-        var fx = x0, fy = Math.round(H * 0.43), made = 0;
-        for (var f = 0; f < plan.length; f++) {
-            var list = FOLDERS[plan[f][0]] || [];
-            var fw = add("org.orez.folder", fx, fy, plan[f][2], plan[f][3]);
-            if (fw) { cfg(fw, "name", plan[f][0]); cfg(fw, "shape", plan[f][1]); cfg(fw, "apps", JSON.stringify(list)); made++; }
-            fx += plan[f][2] + 28;
-        }
-        log.push("folders=" + made);
-    }
+    // Glass folders are not placed here: the owner adds them himself (right-click the ring clock or a card → New glass folder).
     break;   // the first screen only
 }
 print(log.join(" "));

@@ -7,6 +7,9 @@ PlasmoidItem {
     Plasmoid.backgroundHints: PlasmaCore.Types.NoBackground
     preferredRepresentation: fullRepresentation
     property string who: ""
+    Plasmoid.contextualActions: [
+        PlasmaCore.Action { text: "New glass folder"; icon.name: "folder-new"; onTriggered: { if (runner.item) { runner.item.run("orez-folder new"); } } }
+    ]
     Loader {
         id: runner
         source: "Run.qml"

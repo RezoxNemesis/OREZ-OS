@@ -9,13 +9,11 @@ mark="$cfg/experience-3.0-final.done"; laymark="$cfg/glass-layout-2.done"
 [ "${1:-}" = "--again" ] || sleep 12
 command -v kdialog >/dev/null 2>&1 || exit 0
 orez-dock save >/dev/null 2>&1      # a copy of the bar as it is now, before anything changes
-kdialog --title "OREZ 3.0 Glass" --yesno "OREZ 3.0 Glass is installed.\n\n• Black-and-white glass look for bars, menus and windows\n• Three floating bars at the bottom. Your pinned apps stay in the middle one, in your order\n• Wi-Fi, Bluetooth and volume open as round glass bubbles\n• Ring clock with a greeting by time of day\n• Glass folders for apps and games that you can stretch, plus System and Today cards\n• Every app forced into the glass icon look (Icon Studio can undo it)\n• 12 ink wallpapers, Float video windows, Update Centre, Dock Keeper\n\nApply the Glass look now?\n(A copy of your current bar was just saved. Control Centre → Restore my bar puts it back.)" || { echo declined > "$mark"; exit 0; }
+kdialog --title "OREZ 3.0 Glass" --yesno "OREZ 3.0 Glass is installed.\n\n• Black-and-white glass look for bars, menus and windows\n• Three floating bars at the bottom. Your pinned apps stay in the middle one, in your order\n• Wi-Fi, Bluetooth and volume open as round glass bubbles\n• Ring clock with a greeting by time of day\n• Glass folders you add yourself and can stretch, plus System and Today cards\n• Every app forced into the glass icon look (Icon Studio can undo it)\n• 12 ink wallpapers, Float video windows, Update Centre, Dock Keeper\n\nApply the Glass look now?\n(A copy of your current bar was just saved. Control Centre → Restore my bar puts it back.)" || { echo declined > "$mark"; exit 0; }
 qd=""; for q in qdbus6 qdbus-qt6 qdbus; do command -v "$q" >/dev/null 2>&1 && { qd="$q"; break; }; done
 res="skipped"
 if [ ! -e "$laymark" ] && [ -n "$qd" ]; then
-  folders="$(orez-home-data --folders 2>/dev/null)"; case "$folders" in '{'*) ;; *) folders='{}';; esac
-  res="$("$qd" org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "var FOLDERS = $folders;
-$(cat /usr/share/orez/glass-layout.js)" 2>&1 | tr '\n' ' ')"
+  res="$("$qd" org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "$(cat /usr/share/orez/glass-layout.js)" 2>&1 | tr '\n' ' ')"
   echo "$(date '+%F %T') $res" > "$laymark"
 fi
 sch="$(plasma-apply-colorscheme --list-schemes 2>/dev/null)"
@@ -37,4 +35,4 @@ fi
 report="$(orez-doctor 2>/dev/null)"
 printf '\n===== firstrun 3.0 final =====\nlayout=%s\nicons=%s\nwallpaper=%s\n' "$res" "$icons" "$wall" >> "$report" 2>/dev/null
 echo "done $(date '+%F %T') layout=$res icons=$icons wallpaper=$wall" > "$mark"
-kdialog --title "OREZ 3.0 Glass" --msgbox "Done.\n\nLog out and in once so the new icons and shortcuts are used everywhere.\n\nTo stretch a folder: press and hold it, then drag a corner. Right-click a folder for its shape or a new folder.\n\nIf anything looks wrong: Control Centre (Meta+A) → Glass look switches it off, and Restore my bar puts your old bar back."
+kdialog --title "OREZ 3.0 Glass" --msgbox "Done.\n\nLog out and in once so the new icons and shortcuts are used everywhere.\n\nGlass folders: right-click the ring clock (or a card, or a folder) → New glass folder. To stretch one, press and hold it, then drag a corner. Right-click a folder for its shape.\n\nIf anything looks wrong: Control Centre (Meta+A) → Glass look switches it off, and Restore my bar puts your old bar back."

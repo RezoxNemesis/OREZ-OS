@@ -9,6 +9,8 @@ Owner decisions after seeing reference pictures made in ChatGPT (kept on the PC 
 - Layout script is version 2 (`glass-layout-2.done`); it also removes the top bar of the first 3.0 build if that was applied.
 - Theme frames now have pill corners with `hint-*-margin` elements; Glass.qml is painted on a Canvas (sheen, sweep, bright top edge).
 
+- Owner, same day: no folders pre-installed. 3.0.2-1 places none; "New glass folder" is in the right-click menu of the ring clock, the cards and every folder, and in the Control Centre. A custom entry in the menu of the empty desktop itself is not possible without a compiled containment-actions plugin; "Add Widgets" there also lists OREZ Glass Folder.
+
 Status: source implemented, package built, copied to the PC. NOT installed, NOT hardware-tested.
 
 Evidence (workspace container, no Plasma): offscreen renders of every pure QtQuick view (ring clock, folders in six sizes and shapes, opened folder, cards with notices, three bubbles, glyphs) and a full-desktop composition (`OREZ_3.0_final_design_render.png`, bars mocked with the same glass); theme frames assembled with QSvgRenderer; `orez-status`, `orez-home-data --all/--folders/--one` run on sample data; JS parsed; shell syntax checked.

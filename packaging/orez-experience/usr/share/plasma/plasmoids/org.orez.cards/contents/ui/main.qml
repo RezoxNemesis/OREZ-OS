@@ -9,6 +9,9 @@ PlasmoidItem {
 
     Loader { id: sens; source: "Sens.qml" }
     property var notices: []
+    Plasmoid.contextualActions: [
+        PlasmaCore.Action { text: "New glass folder"; icon.name: "folder-new"; onTriggered: { if (runner.item) { runner.item.run("orez-folder new"); } } }
+    ]
     Loader { id: runner; source: "Run.qml"; onLoaded: { item.done.connect(root.got); item.run("orez-today"); } }
     function got(cmd, out) { if (cmd !== "orez-today") { return; } try { root.notices = JSON.parse(out); } catch (e) { } }
     Timer { interval: 180000; running: true; repeat: true; onTriggered: if (runner.item) runner.item.run("orez-today") }
