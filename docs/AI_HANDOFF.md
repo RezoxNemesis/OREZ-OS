@@ -1,3 +1,7 @@
+## 2026-12-04 15:11 owner report: Update Centre works on hardware
+
+Owner states he installs updates through Control Centre → Check for update: it finds the newest file in `Videos/VideoStudio/Claude outputs/OREZ/`, he types his password, and the update takes effect without a restart. So `orez-install-update` + `update-helper` (pkexec) + the setup re-run are hardware-confirmed by the owner (no log read by the agent). Delivery from now on: put the new `.deb` in that folder and tell him to press Check for update.
+
 ## 2026-12-04 OREZ 3.1: orez-experience 3.1.0-1
 
 Hardware evidence before this build (owner's full screenshot at 14:57 with 3.0.6): three floating pill bars that no longer overlap, ring clock clear of the icons, cards with live values, a glass folder made by the owner with two big tiles (so the folder window and app picker work on Plasma 6.6.7), icons in colour. Owner: "now it's really good" and asked for the next ideas; he approved all of them from a reference picture (`OREZ_next_ideas_reference.jpg`).
