@@ -5,6 +5,7 @@
 import { THREE, V3, clamp, lerp, sm, rng } from './engine.js';
 import { sky, grass, lawn, clock, T } from './nature.js';
 import { man as grownMan } from './family.js';
+import { warpAll } from './head5.js';
 import { refineHands, looseHand } from './motion.js';
 export const LOOP = 20, XF = 4;
 export const META = { name: 'OrezSleepingTree', width: 2560, height: 1440, fps: 30, order: ['night'] };
@@ -110,7 +111,19 @@ function longHair(E, p, C) { const { HC, hu, hf, hl, g, body } = C, r = rng(41),
   hm.onBeforeCompile = (sh) => { sh.uniforms.uT = T; sh.vertexShader = 'uniform float uT;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n float hk = uv.y * uv.y; transformed.x += sin(uT * 1.3 + position.y * 7.0 + position.z * 5.0) * 0.012 * hk; transformed.z += cos(uT * 1.1 + position.x * 6.0) * 0.008 * hk;'); };
   const me = new THREE.Mesh(gm, hm); me.castShadow = true; me.frustumCulled = false; E.scene.add(me); p.head.attach(me); return me; }
 
-function warrior(E, mode) { const p = grownMan(E, 2025, { L: { shirt: '#18181b', pants: '#121214', shoe: '#0a0a0b', eyeScale: 0.88, noseScale: 0.9 }, face: { nose: 0.94, mouthW: 0.0305, lipL: 0.0058, cheek: 0.006, wingX: 0.0165 }, prop: { ipd: 0.252, h: 0.296, brow: 0.426, nose: 0.698, mouth: 0.785, widths: [[0.06, 0.2618], [0.2, 0.3456], [0.33, 0.3519], [0.43, 0.3330], [0.55, 0.3268], [0.68, 0.3163], [0.8, 0.2891], [0.88, 0.2514], [0.94, 0.1948], [0.985, 0.1100]] } })   /* a shorter, broader-jawed face: the stock one read as long (owner) */; if (p.bagOff) p.bagOff();
+/** the stock face, sculpted (owner: 'I want handsome face'): a narrow straight nose with a raised bridge, cheekbones over hollowed cheeks, a brow ridge that sets the eyes deeper,
+ *  a firm forward chin under a tapering jaw, fuller lips; the eyes narrowed to an almond */
+function handsome(p) { const pr = p.prop, yE = pr.eyeY, er = pr.er, T = pr.tgt, g = (x, c, s) => Math.exp(-(((x - c) / s) ** 2));
+  warpAll(p, (v) => { if (v.z < 0) return v; const ax = Math.abs(v.x), sx = Math.sign(v.x) || 1, front = sm(v.z / 0.04);
+    const ny = sm((v.y - (T.nose - 0.014)) / 0.01) * sm((yE + 0.014 - v.y) / 0.012) * sm((v.z - 0.05) / 0.02); v.x *= 1 - 0.2 * ny * sm((0.03 - ax) / 0.013);
+    v.z += 0.0045 * g(v.y, yE - 0.006, 0.02) * Math.exp(-((ax / 0.008) ** 2)) * front + 0.003 * g(v.y, T.nose + 0.008, 0.008) * Math.exp(-((ax / 0.008) ** 2)) * front;
+    const cb = g(v.y, yE - 0.03, 0.016) * g(ax, 0.066, 0.02) * front; v.x += sx * 0.0045 * cb; v.z += 0.0035 * cb;
+    const ho = g(v.y, (T.nose + T.mouth) / 2 - 0.004, 0.02) * g(ax, 0.05, 0.015) * front; v.z -= 0.0022 * ho; v.x -= sx * 0.0012 * ho;
+    v.z += 0.0032 * g(v.y, yE + er * 1.25, 0.007) * sm((ax - 0.006) / 0.01) * sm((0.06 - ax) / 0.02) * front;
+    v.x -= sx * 0.002 * sm((T.mouth - 0.004 - v.y) / 0.03) * sm((ax - 0.028) / 0.02) * front;
+    v.z += 0.0055 * g(v.y, T.chin + 0.013, 0.013) * Math.exp(-((ax / 0.02) ** 2)); v.z += 0.0018 * g(v.y, T.mouth, 0.007) * Math.exp(-((ax / 0.018) ** 2)); return v; });
+  for (const e of p.eyes) { e.piv.scale.y *= 0.9; e.piv.scale.x *= 1.06; } }
+function warrior(E, mode) { const p = grownMan(E, 2025, { L: { shirt: '#18181b', pants: '#121214', shoe: '#0a0a0b', eyeScale: 0.88, noseScale: 0.9 }, face: { nose: 0.94, mouthW: 0.0345, lipU: 0.0046, lipL: 0.0064, lip: '#6e3d36', lipA: 0.72, cheek: 0.006, wingX: 0.0165 }, sculpt: handsome, brows: { thick: 0.8, len: 1.55, arch: 0.3, y: 1.36, col: '#0c0806' }, prop: { ipd: 0.252, h: 0.296, brow: 0.436, nose: 0.698, mouth: 0.785, widths: [[0.06, 0.2618], [0.2, 0.3456], [0.33, 0.3519], [0.43, 0.3330], [0.55, 0.3268], [0.68, 0.3163], [0.8, 0.2891], [0.88, 0.2514], [0.94, 0.1948], [0.985, 0.1100]] } })   /* a shorter, broader-jawed face: the stock one read as long (owner) */; if (p.bagOff) p.bagOff();
   const rest = mode === 'rest', G = new THREE.Group(); E.scene.add(G); G.add(p.root); const gx = rest ? TREE[0] - 0.86 : 0, gz = rest ? TREE[1] + 0.14 : 0, gy = rest ? hill(gx, gz) : 0; G.position.set(gx, gy, gz);
   const W = (x, y, z) => new V3(gx + x, gy + y, gz + z), gl = (x, z) => rest ? hill(gx + x, gz + z) - gy : 0, yaw = rest ? -PI / 2 : 0;
   const pose = (t) => { const br = Math.sin(t * PI * 2 / 4), br2 = Math.sin(t * PI * 2 / 4 - 0.6); p.place(0, 0, yaw); p.root.position.set(0, 0, 0); p.root.updateMatrixWorld(true);
@@ -118,7 +131,7 @@ function warrior(E, mode) { const p = grownMan(E, 2025, { L: { shirt: '#18181b',
       for (const s2 of ['l', 'r']) { const sg = s2 === 'l' ? 1 : -1, T2 = W(-0.2 - (sg > 0 ? 0.03 : 0), 0.33 + 0.006 * br2 + (sg > 0 ? 0.02 : 0), sg * 0.035); p.reach(s2, T2, new V3(0.2, -0.5, sg * 1.0), new V3(-0.25, -0.15, -sg).normalize(), new V3(0.5, -0.85, 0).normalize()); try { looseHand(p, s2, t, { curl: 0.35 }); } catch (e) { p.grip(s2, [0.3, 0.35, 0.4, 0.45, 0.3], 0.3); } }
       const hd = wpos(p.head); p.look(hd.clone().add(new V3(-1, 0.75, 0.12).multiplyScalar(5)), 0.95); if (p.face) { p.face.blink = 1; p.face.smile = 0.12; if (p.faceUpdate) p.faceUpdate(t); } }
     else { p.body({ pel: W(0, 0.905 + 0.002 * br, 0), lean: 0.02, chestLean: 0.01 * br2, feet: { l: { p: W(0.1, 0.075, 0.0), dir: new V3(0.14, 0, 1).normalize(), knee: new V3(0.1, 0, 1) }, r: { p: W(-0.1, 0.075, 0.0), dir: new V3(-0.14, 0, 1).normalize(), knee: new V3(-0.1, 0, 1) } } });
-      for (const s2 of ['l', 'r']) { p.hang(s2, 0.03, 0.16, 0.09); try { looseHand(p, s2, t, { curl: 0.3 }); } catch (e) { } } if (p.face) { p.face.blink = 0.1; p.face.smile = 0.1; if (p.faceUpdate) p.faceUpdate(t); } } };
+      for (const s2 of ['l', 'r']) { p.hang(s2, 0.03, 0.16, 0.09); try { looseHand(p, s2, t, { curl: 0.3 }); } catch (e) { } } if (p.face) { p.face.blink = 0.09; p.face.smile = 0.14; if (p.faceUpdate) p.faceUpdate(t); } } };
   pose(0); p.root.updateMatrixWorld(true);
   // ---- where his body is
   const N = wpos(p.neck), SL = wpos(p.arm.l.up), SR = wpos(p.arm.r.up), Lax = SL.clone().sub(SR).normalize(), uC = axisOf(p.sp2, 0, 1, 0), uB = axisOf(p.sp1, 0, 1, 0), uP = axisOf(p.pelvis, 0, 1, 0), Fax = new V3().crossVectors(Lax, uC).normalize(), S2 = wpos(p.sp2), S1 = wpos(p.sp1), PV = wpos(p.pelvis), down = new V3(0, -1, 0);
