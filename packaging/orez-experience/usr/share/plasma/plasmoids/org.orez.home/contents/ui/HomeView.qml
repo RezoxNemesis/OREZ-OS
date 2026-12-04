@@ -13,7 +13,7 @@ Item {
         var g = (h >= 5 && h < 12) ? "Good Morning" : (h >= 12 && h < 17) ? "Good Afternoon" : (h >= 17 && h < 21) ? "Good Evening" : "Good Night";
         return userName.length ? g + ",\n" + userName : g;
     }
-    Timer { interval: 5000; running: true; repeat: true; onTriggered: { v.now = new Date(); ring.requestPaint(); } }
+    Timer { interval: 1000; running: true; repeat: true; onTriggered: { v.now = new Date(); if (v.now.getSeconds() % 5 === 0) { ring.requestPaint(); } } }
 
     Item {
         id: dial
@@ -47,7 +47,28 @@ Item {
         }
         Column {
             anchors.centerIn: parent; spacing: -4 * v.u
-            Text { anchors.horizontalCenter: parent.horizontalCenter; text: Qt.formatTime(v.now, "h:mm AP").replace(/\s*[AaPp]\.?[Mm]\.?$/, ""); color: "white"; font.pixelSize: 66 * v.u; font.weight: Font.Light }
+            // the time, figure by figure: on the stroke of every hour the hour turns red, swells once and cools back to white over five minutes;
+            // in the last five minutes before the hour the minutes warm towards red; the colon breathes with the seconds
+            Row {
+                id: hm; anchors.horizontalCenter: parent.horizontalCenter; spacing: 0
+                readonly property int mn: v.now.getMinutes()
+                readonly property real hotH: mn === 0 ? 1 : mn <= 4 ? 1 - mn / 5 : 0
+                readonly property real hotM: mn >= 55 ? (mn - 54) / 6 : 0
+                onMnChanged: if (mn === 0) { strike.restart(); }
+                Text {
+                    id: hTxt; transformOrigin: Item.Bottom
+                    text: { var h = v.now.getHours() % 12; return String(h === 0 ? 12 : h); }
+                    color: Qt.rgba(1, 1 - 0.8 * hm.hotH, 1 - 0.83 * hm.hotH, 1); font.pixelSize: 66 * v.u; font.weight: hm.hotH > 0.5 ? Font.Normal : Font.Light
+                    Behavior on color { ColorAnimation { duration: 900 } }
+                    SequentialAnimation {
+                        id: strike
+                        NumberAnimation { target: hTxt; property: "scale"; to: 1.16; duration: 260; easing.type: Easing.OutCubic }
+                        NumberAnimation { target: hTxt; property: "scale"; to: 1; duration: 620; easing.type: Easing.OutBack }
+                    }
+                }
+                Text { text: ":"; color: "white"; font.pixelSize: 66 * v.u; font.weight: Font.Light; opacity: (v.now.getSeconds() % 2 === 0) ? 1 : 0.35; Behavior on opacity { NumberAnimation { duration: 450 } } }
+                Text { text: (hm.mn < 10 ? "0" : "") + hm.mn; color: Qt.rgba(1, 1 - 0.45 * hm.hotM, 1 - 0.5 * hm.hotM, 1); font.pixelSize: 66 * v.u; font.weight: Font.Light; Behavior on color { ColorAnimation { duration: 900 } } }
+            }
             Text { anchors.horizontalCenter: parent.horizontalCenter; text: v.now.getHours() < 12 ? "AM" : "PM"; color: "white"; font.pixelSize: 24 * v.u; font.weight: Font.Normal }
             Item { width: 1; height: 8 * v.u; visible: v.weather.length > 0 }
             Text { visible: v.weather.length > 0; anchors.horizontalCenter: parent.horizontalCenter; text: v.weather; color: Qt.rgba(1, 1, 1, 0.9); font.pixelSize: 14 * v.u; width: Math.min(implicitWidth, 170 * v.u); elide: Text.ElideRight }

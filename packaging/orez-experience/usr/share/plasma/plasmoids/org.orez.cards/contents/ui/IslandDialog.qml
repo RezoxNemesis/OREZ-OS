@@ -14,7 +14,7 @@ PlasmaCore.Dialog {
     hideOnWindowDeactivate: false
     visible: wanted && content.active
     x: Math.round((Screen.width - width) / 2)
-    y: 8
+    y: content.shape === "sliver" ? 0 : 8
     mainItem: IslandView { id: content; width: implicitWidth; height: implicitHeight }
     onWidthChanged: x = Math.round((Screen.width - width) / 2)
 }

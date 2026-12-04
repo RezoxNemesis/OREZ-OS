@@ -81,7 +81,20 @@ Item {
         Repeater {
             model: v.plan()
             Item {
+                id: cellI
                 x: modelData.x; y: modelData.y; width: modelData.s; height: modelData.s
+                z: m.containsMouse ? 10 : 0
+                property real pop: 1
+                opacity: 0
+                SequentialAnimation { running: true; PauseAnimation { duration: Math.min(400, index * 24) } NumberAnimation { target: cellI; property: "opacity"; to: 1; duration: 240; easing.type: Easing.OutCubic } }
+                SequentialAnimation { id: popA
+                    NumberAnimation { target: cellI; property: "pop"; to: 0.82; duration: 80 }
+                    NumberAnimation { target: cellI; property: "pop"; to: 1.22; duration: 150; easing.type: Easing.OutCubic }
+                    NumberAnimation { target: cellI; property: "pop"; to: 1; duration: 220; easing.type: Easing.OutBack } }
+                Rectangle { id: rip; anchors.centerIn: parent; width: parent.width * 0.8; height: width; radius: width / 2; color: "transparent"; border.width: 2; border.color: "white"; opacity: 0; scale: 0.6 }
+                ParallelAnimation { id: ripA
+                    NumberAnimation { target: rip; property: "scale"; from: 0.6; to: 1.55; duration: 420; easing.type: Easing.OutCubic }
+                    NumberAnimation { target: rip; property: "opacity"; from: 0.85; to: 0; duration: 420 } }
                 Glass { visible: modelData.big; anchors.fill: parent; anchors.margins: 5; radius: 20; strength: 0.5; hovered: m.containsMouse }
                 Loader {
                     visible: modelData.app !== null
@@ -90,6 +103,13 @@ Item {
                     y: modelData.big ? parent.height * 0.13 : (parent.height - height) / 2
                     sourceComponent: v.iconDelegate
                     onLoaded: if (modelData.app) item.iconName = modelData.app.icon
+                    scale: (m.containsMouse && modelData.app !== null ? 1.14 : 1) * cellI.pop
+                    Behavior on scale { NumberAnimation { duration: 170; easing.type: Easing.OutBack } }
+                }
+                Rectangle {     // the app's name, above a small icon while the mouse is on it
+                    visible: opacity > 0.01; opacity: (m.containsMouse && !modelData.big && modelData.app !== null) ? 1 : 0; Behavior on opacity { NumberAnimation { duration: 140 } }
+                    anchors.horizontalCenter: parent.horizontalCenter; y: -18; width: chip.implicitWidth + 16; height: 22; radius: 11; color: Qt.rgba(0, 0, 0, 0.78); border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.35)
+                    Text { id: chip; anchors.centerIn: parent; text: modelData.app ? modelData.app.name : ""; color: "white"; font.pixelSize: 12 }
                 }
                 Text {
                     visible: modelData.big; text: modelData.app ? modelData.app.name : ""; color: "white"; font.pixelSize: 14
@@ -104,7 +124,7 @@ Item {
                 MouseArea {
                     id: m; anchors.fill: parent; hoverEnabled: true
                     scale: pressed ? 0.95 : 1
-                    onClicked: { if (modelData.app) { v.launch(modelData.app.id); } else { v.open(); } }   // an app opens at once; "+N" and the empty glass open the folder
+                    onClicked: { if (modelData.app) { popA.restart(); ripA.restart(); v.launch(modelData.app.id); } else { v.open(); } }   // an app opens at once; "+N" and the empty glass open the folder
                 }
             }
         }

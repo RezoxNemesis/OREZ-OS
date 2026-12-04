@@ -18,6 +18,13 @@ Item {
     property var openWins: []
     property int woken: 0                        // seconds the pill stays out after the black block was clicked
     property bool expanded: false
+    property bool covered: false                 // a window's title bar lies under the Island
+    property bool edgeNear: false                // ...and its close/minimise buttons are right under the middle of the screen (two windows side by side)
+    property string dismissed: ""                // the thing the user closed with the x; it stays away until something else happens
+    property bool grow: false                    // the last change of form made it bigger (it springs open) or smaller (it settles)
+    property int chimeLeft: 0                    // seconds the hour chime still shows
+    property int lastChime: -1
+    property var clock: new Date()
     signal playerAct(string id, string what, string arg)
     signal timerAct(string what, string arg)
     signal act(string cmd)
@@ -38,6 +45,8 @@ Item {
         interval: 1000; running: true; repeat: true
         onTriggered: {
             i.drift += 1;
+            var d = new Date(); if (d.getMinutes() === 0 && d.getSeconds() < 4 && i.lastChime !== d.getHours()) { i.lastChime = d.getHours(); i.clock = d; i.chimeLeft = 9; }
+            if (i.chimeLeft > 0) { i.chimeLeft -= 1; }
             i.pausedFor = (i.main && !i.main.playing) ? i.pausedFor + 1 : 0;
             if (i.announce > 0) { i.announce -= 1; }
             if (i.noteLeft > 0) { i.noteLeft -= 1; }
@@ -57,10 +66,14 @@ Item {
     onTogglesChanged: { var c = toggles.creator === true; if (c && !lastCreator) { creatorLeft = 8; } lastCreator = c; }
     onFullscreenChanged: if (fullscreen) { expanded = false; }
     onExpandedChanged: if (expanded) { away = 0; }
+    onFrontTitleChanged: if (expanded && away >= 2) { expanded = false; }      // you went to work in another window: the panel folds
+    readonly property string key: item ? item.kind + "|" + item.title : ""
+    onKeyChanged: if (dismissed !== "" && key !== "" && key !== dismissed) { dismissed = ""; }
 
     // What the Island has to say right now, or null. Things that are over step aside by themselves:
     // paused for 20 s -> gone until it plays again; an update note shows 14 s; Creator Mode 8 s.
     readonly property var item: {
+        if (chimeLeft > 0) { var hh = clock.getHours() % 12; if (hh === 0) { hh = 12; } var ap = clock.getHours() < 12 ? "AM" : "PM"; return { kind: "hour", ring: 1, title: '<font color="#ff3b30"><b>' + hh + '</b></font>:00 ' + ap, sub: Qt.formatDate(clock, "dddd, d MMMM"), glyph: "◷", short: hh + ":00" }; }   // on the stroke of every hour, the hour in red
         if (timer.active === true) { var left = Math.max(0, (timer.left || 0) - drift); return { kind: "timer", ring: timer.total > 0 ? 1 - left / timer.total : 0, title: timer.label || "Timer", sub: fmt(left) + " left", glyph: "⏱", short: fmt(left) }; }
         if (busyFor >= 45) { return { kind: "work", ring: gpu / 100, title: "Heavy work on the GPU", sub: Math.round(gpu) + "% for " + (busyFor >= 120 ? Math.round(busyFor / 60) + " min" : busyFor + " s"), glyph: String(Math.round(gpu)), short: Math.round(gpu) + "%" }; }
         if (main && (main.playing || pausedFor < 20 || expanded)) { return { kind: "media", ring: main.len > 0 ? Math.min(1, posOf(main) / main.len) : 0, title: main.title, sub: (main.artist ? main.artist + "  ·  " : "") + main.app + (main.playing ? "" : "  ·  paused"), glyph: "♪", short: "" }; }
@@ -86,22 +99,29 @@ Item {
     }
     // hidden: nothing to say, or a full-screen window is in front.
     // block: the black block at the top. It rests there while what plays is on screen itself, or while a maximised window is in front. A click brings the pill back.
+    // sliver: a thin line on the screen's edge. Two windows side by side put their buttons under the middle of the screen; nothing may sit on them.
+    // The pill never comes out by itself over a window: a new song only makes the block or the line pulse. On a free desktop the pill folds to the block after 25 quiet seconds.
+    readonly property bool tight: covered && edgeNear
+    readonly property bool calm: item !== null && item.kind === "media" && announce === 0 && away >= 25
     readonly property bool resting: item !== null && item.kind !== "note" && woken === 0
-        && ((item.kind === "media" && playerOnScreen) || (maximized && announce === 0))
-    readonly property string mode: expanded ? "panel" : (item === null || fullscreen) ? "hidden" : resting ? "mini" : "pill"
+        && ((item.kind === "media" && playerOnScreen) || maximized || covered || calm)
+    readonly property string mode: expanded ? "panel" : (item === null || fullscreen || (dismissed !== "" && dismissed === key)) ? "hidden"
+        : (tight && woken === 0 && item.kind !== "note") ? "sliver" : resting ? "mini" : "pill"
     property string shape: "pill"                // the last visible mode, so it keeps its form while fading out
-    onModeChanged: if (mode !== "hidden") { shape = mode; }
+    function rank(m) { return m === "panel" ? 3 : m === "pill" ? 2 : m === "mini" ? 1 : 0; }
+    onModeChanged: if (mode !== "hidden") { grow = rank(mode) > rank(shape); shape = mode; }
     property real show: mode === "hidden" ? 0 : 1
-    Behavior on show { NumberAnimation { duration: 230; easing.type: Easing.OutCubic } }
+    Behavior on show { NumberAnimation { duration: 340; easing.type: Easing.OutCubic } }
     readonly property bool active: mode !== "hidden" || show > 0.01
 
     readonly property real pillW: Math.max(320, Math.min(540, 170 + Math.max(t1.implicitWidth, t2.implicitWidth)))
     readonly property real miniW: (item && item.short !== "") ? 62 + mt.implicitWidth : 124
-    property real w: shape === "panel" ? 560 : shape === "mini" ? miniW : pillW
-    property real h: shape === "panel" ? panel.implicitHeight : shape === "mini" ? 34 : 64
+    property real w: shape === "panel" ? 560 : shape === "mini" ? miniW : shape === "sliver" ? 104 : pillW
+    property real h: shape === "panel" ? panel.implicitHeight : shape === "mini" ? 34 : shape === "sliver" ? 10 : 64
     property real rad: shape === "panel" ? 30 : 32
-    Behavior on w { NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
-    Behavior on h { NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
+    // opening springs a little past its size and settles; closing glides in
+    Behavior on w { NumberAnimation { duration: i.grow ? 430 : 270; easing.type: i.grow ? Easing.OutBack : Easing.OutCubic; easing.overshoot: 1.25 } }
+    Behavior on h { NumberAnimation { duration: i.grow ? 430 : 270; easing.type: i.grow ? Easing.OutBack : Easing.OutCubic; easing.overshoot: 1.1 } }
     Behavior on rad { NumberAnimation { duration: 280 } }
     implicitWidth: w
     implicitHeight: h
@@ -109,14 +129,30 @@ Item {
     Item {
     id: body
     anchors.fill: parent; clip: true
-    opacity: i.show; scale: 0.9 + 0.1 * i.show; transformOrigin: Item.Top
+    opacity: i.show; scale: 0.8 + 0.2 * i.show; transformOrigin: Item.Top
+    transform: Translate { y: -18 * (1 - i.show) }      // it drops in from the edge and lifts back out
 
     Rectangle {
         anchors.fill: parent; radius: Math.min(i.rad, height / 2)
         gradient: Gradient { GradientStop { position: 0; color: Qt.rgba(0.30, 0.30, 0.32, 0.90) } GradientStop { position: 1; color: Qt.rgba(0.04, 0.04, 0.05, 0.95) } }
         border.width: 1.5; border.color: Qt.rgba(1, 1, 1, 0.6)
     }
-    Rectangle { anchors.fill: parent; radius: height / 2; color: "black"; opacity: i.shape === "mini" ? 1 : 0; Behavior on opacity { NumberAnimation { duration: 200 } } }
+    Rectangle { anchors.fill: parent; radius: height / 2; color: "black"; opacity: (i.shape === "mini" || i.shape === "sliver") ? 1 : 0; Behavior on opacity { NumberAnimation { duration: 200 } } }
+    // the sliver shows only how far the song or timer is; a click brings the pill back for a while
+    Item {
+        anchors.fill: parent; visible: i.shape === "sliver"
+        Rectangle { height: parent.height; width: parent.width * (i.item ? Math.max(0.05, i.item.ring) : 0); radius: height / 2; color: "white"; opacity: 0.92 }
+        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { i.woken = 8; i.away = 0; } }
+    }
+    // something new while it rests: the outline breathes instead of the pill jumping out over your window
+    Rectangle {
+        anchors.fill: parent; radius: Math.min(i.rad, height / 2); color: "transparent"; border.width: 2; border.color: "white"; opacity: 0
+        SequentialAnimation on opacity {
+            running: (i.announce > 0 || i.chimeLeft > 0) && i.shape !== "pill" && i.shape !== "panel"; loops: Animation.Infinite; alwaysRunToEnd: true
+            NumberAnimation { to: 0.95; duration: 420; easing.type: Easing.OutCubic }
+            NumberAnimation { to: 0; duration: 700; easing.type: Easing.InCubic }
+        }
+    }
 
     // ------------------------------------------------------------ the small form, over a maximised window
     Item {
@@ -192,6 +228,13 @@ Item {
     }
 
     // ------------------------------------------------------------ the open panel
+    // close: the Island goes away until something else happens (another song, a timer, an update, the next hour)
+    Rectangle {
+        z: 9; visible: i.shape === "pill" && hover.hovered && i.show > 0.9; x: parent.width - width - 7; y: 5; width: 18; height: 18; radius: 9
+        color: xa.containsMouse ? Qt.rgba(1, 1, 1, 0.38) : Qt.rgba(0, 0, 0, 0.6); border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.5)
+        Text { anchors.centerIn: parent; text: "×"; color: "white"; font.pixelSize: 13 }
+        MouseArea { id: xa; anchors.fill: parent; hoverEnabled: true; onClicked: { i.dismissed = i.key; i.expanded = false; } }
+    }
     Column {
         id: panel
         width: 560; x: (parent.width - 560) / 2; padding: 20; spacing: 14

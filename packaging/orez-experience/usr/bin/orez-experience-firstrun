@@ -28,6 +28,14 @@ $(cat /usr/share/orez/glass-fix.js)" 2>&1 | tr '\n' ' ')"
     kwriteconfig6 --file kwinrc --group TabBox --key LayoutName thumbnail_grid; echo done > "$cfg/tabbox-3.2.done"
     "$qd" org.kde.KWin /KWin reconfigure >/dev/null 2>&1
   fi
+  # 3.4: OREZ Motion for opening and closing windows (takes the place of KWin's Scale/Fade/Glide), and the magic lamp for minimising. Once; change in System Settings > Window Management > Desktop Effects
+  if [ ! -e "$cfg/motion-3.4.done" ] && command -v kwriteconfig6 >/dev/null 2>&1 && [ -f /usr/share/kwin/effects/orez_motion/metadata.json ]; then
+    for k in scaleEnabled fadeEnabled glideEnabled squashEnabled; do kwriteconfig6 --file kwinrc --group Plugins --key "$k" false; done
+    kwriteconfig6 --file kwinrc --group Plugins --key orez_motionEnabled true
+    kwriteconfig6 --file kwinrc --group Plugins --key magiclampEnabled true
+    echo done > "$cfg/motion-3.4.done"
+    "$qd" org.kde.KWin /KWin reconfigure >/dev/null 2>&1
+  fi
   # notices appear bottom-right; "close to the bell" put them half off the screen beside the small left bar
   command -v kwriteconfig6 >/dev/null 2>&1 && kwriteconfig6 --notify --file plasmanotifyrc --group Notifications --key PopupPosition BottomRight
   if [ -e "$cfg/icons-colour.done" ]; then fi="$(orez-icons --apply 2>&1 | tail -1)"; else fi="$(orez-icons --apply color 2>&1 | tail -1)"; echo done > "$cfg/icons-colour.done"; fi   # your Icon Studio choice is kept after the first time

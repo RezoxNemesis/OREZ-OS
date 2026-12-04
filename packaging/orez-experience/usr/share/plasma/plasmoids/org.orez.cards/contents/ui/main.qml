@@ -53,6 +53,8 @@ PlasmoidItem {
     Binding { target: island.item ? island.item.view : null; property: "frontApp"; value: wins.item ? wins.item.frontApp : ""; when: island.item !== null }
     Binding { target: island.item ? island.item.view : null; property: "openWins"; value: wins.item ? wins.item.open : []; when: island.item !== null }
     Binding { target: island.item ? island.item.view : null; property: "maximized"; value: wins.item ? wins.item.maximized : false; when: island.item !== null }
+    Binding { target: island.item ? island.item.view : null; property: "covered"; value: wins.item ? wins.item.covered : false; when: island.item !== null }
+    Binding { target: island.item ? island.item.view : null; property: "edgeNear"; value: wins.item ? wins.item.edgeNear : false; when: island.item !== null }
     Binding { target: island.item ? island.item.view : null; property: "busyFor"; value: root.busyFor; when: island.item !== null }
     Plasmoid.contextualActions: [
         PlasmaCore.Action { text: "New glass folder"; icon.name: "folder-new"; onTriggered: root.run("orez-folder new") },
