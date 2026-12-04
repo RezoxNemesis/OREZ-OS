@@ -1,54 +1,60 @@
 import QtQuick
 
-// Pure QtQuick so it can be drawn and checked outside Plasma. main.qml feeds it.
+// The OREZ ring is the clock: the bright arc fills as the minutes of the hour pass.
+// Pure QtQuick so it can be drawn and checked outside Plasma.
 Item {
     id: v
     property string userName: ""
-    property var tiles: []            // [{name, icon, id}]
-    property Component iconDelegate   // gets: iconName
     property date now: new Date()
-    signal launch(string id)
-
-    readonly property real u: Math.max(0.6, Math.min(width / 1120, height / 500))
+    readonly property real u: Math.max(0.5, Math.min(width / 640, height / 300))
     function greeting() {
         var h = now.getHours();
         var g = (h >= 5 && h < 12) ? "Good Morning" : (h >= 12 && h < 17) ? "Good Afternoon" : (h >= 17 && h < 21) ? "Good Evening" : "Good Night";
-        return userName.length ? g + ", " + userName : g;
+        return userName.length ? g + ",\n" + userName : g;
     }
-    Timer { interval: 15000; running: true; repeat: true; onTriggered: v.now = new Date() }
+    Timer { interval: 5000; running: true; repeat: true; onTriggered: { v.now = new Date(); ring.requestPaint(); } }
 
-    Row {
-        id: clock
-        x: 34 * v.u; y: 8 * v.u; spacing: 10 * v.u
-        Text { id: hm; text: Qt.formatTime(v.now, "h:mm AP").replace(/\s*[AaPp]\.?[Mm]\.?$/, ""); color: "white"; font.pixelSize: 92 * v.u; font.weight: Font.ExtraLight; style: Text.Raised; styleColor: Qt.rgba(0, 0, 0, 0.5) }
-        Text { text: v.now.getHours() < 12 ? "AM" : "PM"; color: "white"; font.pixelSize: 30 * v.u; font.weight: Font.Light; anchors.baseline: hm.baseline }
-    }
-    Text { id: date; x: 40 * v.u; anchors.top: clock.bottom; text: Qt.formatDate(v.now, "ddd, MMM d, yyyy"); color: Qt.rgba(1, 1, 1, 0.86); font.pixelSize: 24 * v.u; font.weight: Font.Light }
-    Rectangle { id: bar; x: 40 * v.u; anchors.top: date.bottom; anchors.topMargin: 22 * v.u; width: 54 * v.u; height: Math.max(2, 4 * v.u); radius: 2; color: "white" }
-    Text { id: greet; x: 38 * v.u; anchors.top: bar.bottom; anchors.topMargin: 14 * v.u; text: v.greeting(); color: "white"; font.pixelSize: 46 * v.u; font.weight: Font.Normal; style: Text.Raised; styleColor: Qt.rgba(0, 0, 0, 0.5) }
-    Row {
-        id: brand
-        x: 40 * v.u; anchors.top: greet.bottom; anchors.topMargin: 10 * v.u; spacing: 16 * v.u
-        Text { text: "O R E Z   O S"; color: Qt.rgba(1, 1, 1, 0.8); font.pixelSize: 17 * v.u; font.letterSpacing: 5 * v.u; font.weight: Font.DemiBold }
-        Rectangle { width: 100 * v.u; height: 1; color: Qt.rgba(1, 1, 1, 0.6); anchors.verticalCenter: parent.verticalCenter }
-    }
-
-    Row {
-        id: tileRow
-        anchors.top: brand.bottom; anchors.topMargin: 48 * v.u
-        x: 12 * v.u; spacing: 18 * v.u
-        Repeater {
-            model: v.tiles.slice(0, 6)
-            Glass {
-                id: tile
-                width: 168 * v.u; height: 150 * v.u; radius: 26 * v.u
-                hovered: tm.containsMouse
-                scale: tm.pressed ? 0.96 : 1.0
-                Behavior on scale { NumberAnimation { duration: 90 } }
-                Loader { id: ic; width: 66 * v.u; height: 66 * v.u; anchors.horizontalCenter: parent.horizontalCenter; y: 26 * v.u; sourceComponent: v.iconDelegate; onLoaded: item.iconName = modelData.icon }
-                Text { anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; anchors.bottomMargin: 22 * v.u; width: parent.width - 16 * v.u; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight; text: modelData.name; color: "white"; font.pixelSize: 18 * v.u }
-                MouseArea { id: tm; anchors.fill: parent; hoverEnabled: true; onClicked: v.launch(modelData.id) }
+    Item {
+        id: dial
+        x: 6 * v.u; y: 6 * v.u; width: 262 * v.u; height: width
+        Canvas {
+            id: ring
+            anchors.fill: parent
+            onPaint: {
+                var c = getContext("2d"); c.reset();
+                var cx = width / 2, cy = height / 2, r = width / 2 - 14 * v.u;
+                var f = (v.now.getMinutes() + v.now.getSeconds() / 60) / 60;
+                var a0 = -Math.PI / 2, a1 = a0 + Math.PI * 2 * Math.max(0.004, f);
+                c.fillStyle = "rgba(0,0,0,0.28)"; c.beginPath(); c.arc(cx, cy, r, 0, Math.PI * 2); c.fill();
+                c.lineWidth = 3 * v.u; c.strokeStyle = "rgba(255,255,255,0.50)"; c.beginPath(); c.arc(cx, cy, r, 0, Math.PI * 2); c.stroke();
+                c.lineCap = "round";
+                c.lineWidth = 24 * v.u; c.strokeStyle = "rgba(255,255,255,0.08)"; c.beginPath(); c.arc(cx, cy, r, a0, a1); c.stroke();
+                c.lineWidth = 15 * v.u; c.strokeStyle = "rgba(255,255,255,0.16)"; c.beginPath(); c.arc(cx, cy, r, a0, a1); c.stroke();   // glow
+                c.lineWidth = 8 * v.u; c.strokeStyle = "#ffffff"; c.beginPath(); c.arc(cx, cy, r, a0, a1); c.stroke();
+                var kx = cx + r * Math.cos(a1), ky = cy + r * Math.sin(a1);
+                c.fillStyle = "rgba(255,255,255,0.25)"; c.beginPath(); c.arc(kx, ky, 15 * v.u, 0, Math.PI * 2); c.fill();
+                c.fillStyle = "#ffffff"; c.beginPath(); c.arc(kx, ky, 8 * v.u, 0, Math.PI * 2); c.fill();
             }
+            onWidthChanged: requestPaint()
         }
+        Column {
+            anchors.centerIn: parent; spacing: -4 * v.u
+            Text { anchors.horizontalCenter: parent.horizontalCenter; text: Qt.formatTime(v.now, "h:mm AP").replace(/\s*[AaPp]\.?[Mm]\.?$/, ""); color: "white"; font.pixelSize: 84 * v.u; font.weight: Font.Light }
+            Text { anchors.horizontalCenter: parent.horizontalCenter; text: v.now.getHours() < 12 ? "AM" : "PM"; color: "white"; font.pixelSize: 30 * v.u; font.weight: Font.Normal }
+        }
+    }
+    Column {
+        anchors.left: dial.right; anchors.leftMargin: 30 * v.u; y: 40 * v.u; spacing: 6 * v.u
+        Text { text: Qt.formatDate(v.now, "dddd").toUpperCase(); color: Qt.rgba(1, 1, 1, 0.85); font.pixelSize: 19 * v.u; font.letterSpacing: 8 * v.u }
+        Text { text: Qt.formatDate(v.now, "d MMMM yyyy"); color: "white"; font.pixelSize: 28 * v.u; font.weight: Font.Normal }
+        Item { width: 1; height: 8 * v.u }
+        Rectangle { width: 46 * v.u; height: Math.max(2, 3 * v.u); radius: 2; color: "white" }
+        Item { width: 1; height: 8 * v.u }
+        Text { text: v.greeting(); color: "white"; font.pixelSize: 44 * v.u; lineHeight: 1.05; style: Text.Raised; styleColor: Qt.rgba(0, 0, 0, 0.5) }
+    }
+    Row {
+        x: 26 * v.u; anchors.top: dial.bottom; anchors.topMargin: 14 * v.u; spacing: 14 * v.u
+        Text { text: "O R E Z   O S"; color: Qt.rgba(1, 1, 1, 0.8); font.pixelSize: 15 * v.u; font.letterSpacing: 5 * v.u; font.weight: Font.DemiBold }
+        Rectangle { width: 110 * v.u; height: 1; color: Qt.rgba(1, 1, 1, 0.55); anchors.verticalCenter: parent.verticalCenter }
     }
 }

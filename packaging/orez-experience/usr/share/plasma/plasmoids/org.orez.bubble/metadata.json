@@ -1,0 +1,14 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [ { "Name": "OREZ OS" } ],
+        "Category": "Miscellaneous",
+        "Description": "Wi-Fi, Bluetooth or volume as a round glass bubble above the bar",
+        "Icon": "orez-control",
+        "Id": "org.orez.bubble",
+        "License": "MIT",
+        "Name": "OREZ Bubble",
+        "Version": "3.0"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

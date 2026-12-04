@@ -40,10 +40,12 @@ echo "desktoptheme=$(kreadconfig6 --file plasmarc --group Theme --key name 2>/de
 echo "icontheme=$(kreadconfig6 --file kdeglobals --group Icons --key Theme 2>/dev/null)"
 echo "glass_icons=$(ls "$HOME/.local/share/icons/OREZ-Glass/256x256/apps" 2>/dev/null | wc -l)"
 echo "blur=$(kreadconfig6 --file kwinrc --group Plugins --key blurEnabled 2>/dev/null) contrast=$(kreadconfig6 --file kwinrc --group Plugins --key contrastEnabled 2>/dev/null)"
-for w in org.orez.home org.orez.cards org.orez.tabs; do echo "widget_$w=$(grep -c "plugin=$w" "$HOME/.config/plasma-org.kde.plasma.desktop-appletsrc" 2>/dev/null)"; done
+for w in org.orez.home org.orez.cards org.orez.folder org.orez.bubble org.orez.quick; do echo "widget_$w=$(grep -c "plugin=$w" "$HOME/.config/plasma-org.kde.plasma.desktop-appletsrc" 2>/dev/null)"; done
 echo "qml_ksysguard=$(ls -d /usr/lib/*/qt6/qml/org/kde/ksysguard/sensors 2>/dev/null | head -1)"
 echo "qml_plasma5support=$(ls -d /usr/lib/*/qt6/qml/org/kde/plasma/plasma5support 2>/dev/null | head -1)"
-echo "marks: $(cat "$HOME/.config/orez/experience-3.0.done" 2>/dev/null) | layout: $(cat "$HOME/.config/orez/glass-layout.done" 2>/dev/null)"
+echo "marks: $(cat "$HOME/.config/orez/experience-3.0-final.done" 2>/dev/null) | layout: $(cat "$HOME/.config/orez/glass-layout-2.done" 2>/dev/null)"
+echo "panels: $(grep -c '^plugin=org.kde.panel' "$HOME/.config/plasma-org.kde.plasma.desktop-appletsrc" 2>/dev/null)"
+echo "status: $(orez-status all 2>/dev/null | cut -c1-300)"
 echo "update: $(orez-update --check 2>/dev/null)"
 sec "dock keeper (bar history)"; tail -8 "$HOME/.config/orez/dock-backups/history.log" 2>/dev/null | cut -c1-500
 sec "plasmashell errors about OREZ widgets"; journalctl --user -b -q --no-pager 2>/dev/null | grep -i "orez" | grep -i "qml\|error\|fail" | tail -15 | cut -c1-300

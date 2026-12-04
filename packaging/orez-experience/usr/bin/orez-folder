@@ -1,0 +1,7 @@
+#!/bin/bash
+# orez-folder new : puts one more empty glass folder on the desktop. Stretch it by holding it (edit mode) and dragging a corner.
+set -u
+[ "${1:-}" = new ] || { echo "usage: orez-folder new" >&2; exit 2; }
+js='var d=desktops();var out="none";for(var i=0;i<d.length;i++){var g={x:0,y:0,width:1920,height:1080};try{g=screenGeometry(d[i].screen);}catch(e){}try{var w=d[i].addWidget("org.orez.folder",Math.round(g.width*0.42),Math.round(g.height*0.40),190,224);w.currentConfigGroup=["General"];w.writeConfig("name","New folder");w.reloadConfig();out="added";}catch(e){try{d[i].addWidget("org.orez.folder");out="added-default";}catch(e2){out="fail:"+e2;}}break;}print(out);'
+for q in qdbus6 qdbus-qt6 qdbus; do command -v "$q" >/dev/null 2>&1 && { "$q" org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "$js"; exit $?; }; done
+exit 1

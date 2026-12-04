@@ -3,7 +3,7 @@
     "KPlugin": {
         "Authors": [ { "Name": "OREZ OS" } ],
         "Category": "Miscellaneous",
-        "Description": "Clock, a greeting that follows the time of day, and your apps as glass tiles",
+        "Description": "The OREZ ring clock and a greeting that follows the time of day",
         "Icon": "orez-control",
         "Id": "org.orez.home",
         "License": "MIT",

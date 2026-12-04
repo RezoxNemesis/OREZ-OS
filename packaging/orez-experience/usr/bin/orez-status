@@ -1,0 +1,49 @@
+#!/usr/bin/env python3
+"""Live status for the OREZ bar bubbles, as JSON. Runs as the user, local commands only.
+  orez-status all            wifi + bluetooth + volume
+  orez-status setvol N       set volume 0-100        orez-status mute
+  orez-status wifi on|off    orez-status bt on|off"""
+import json, shutil, subprocess, sys
+def sh(cmd, t=4):
+    try: return subprocess.run(cmd, capture_output=True, text=True, timeout=t).stdout.strip()
+    except Exception: return ''
+have = lambda c: shutil.which(c) is not None
+def wifi():
+    d = {'ok': have('nmcli'), 'on': False, 'ssid': '', 'signal': 0, 'rate': '', 'wired': False}
+    if not d['ok']: return d
+    d['on'] = sh(['nmcli', 'radio', 'wifi']) == 'enabled'
+    for line in sh(['nmcli', '-t', '-f', 'ACTIVE,SIGNAL,RATE,SSID', 'dev', 'wifi']).splitlines():
+        p = line.split(':', 3)
+        if len(p) == 4 and p[0] == 'yes':
+            d['ssid'] = p[3].replace('\\:', ':'); d['rate'] = p[2]
+            try: d['signal'] = int(p[1])
+            except ValueError: pass
+            break
+    d['wired'] = any(l.split(':')[:2] == ['ethernet', 'connected'] for l in sh(['nmcli', '-t', '-f', 'TYPE,STATE', 'dev']).splitlines())
+    return d
+def bt():
+    d = {'ok': have('bluetoothctl'), 'on': False, 'devices': []}
+    if not d['ok']: return d
+    d['on'] = 'Powered: yes' in sh(['bluetoothctl', 'show'])
+    if d['on']:
+        for line in sh(['bluetoothctl', 'devices', 'Connected']).splitlines():
+            p = line.split(' ', 2)
+            if len(p) == 3 and p[0] == 'Device': d['devices'].append(p[2])
+    return d
+def vol():
+    d = {'ok': have('wpctl'), 'level': 0, 'muted': False}
+    if not d['ok']: return d
+    s = sh(['wpctl', 'get-volume', '@DEFAULT_AUDIO_SINK@'])
+    try: d['level'] = int(round(float(s.split()[1]) * 100))
+    except Exception: d['ok'] = False
+    d['muted'] = 'MUTED' in s
+    return d
+a = sys.argv[1:] or ['all']
+if a[0] == 'setvol' and len(a) > 1:
+    try: n = max(0, min(100, int(float(a[1]))))
+    except ValueError: n = None
+    if n is not None: sh(['wpctl', 'set-volume', '-l', '1.0', '@DEFAULT_AUDIO_SINK@', '%d%%' % n])
+elif a[0] == 'mute': sh(['wpctl', 'set-mute', '@DEFAULT_AUDIO_SINK@', 'toggle'])
+elif a[0] == 'wifi' and len(a) > 1 and a[1] in ('on', 'off'): sh(['nmcli', 'radio', 'wifi', a[1]], 8)
+elif a[0] == 'bt' and len(a) > 1 and a[1] in ('on', 'off'): sh(['bluetoothctl', 'power', a[1]], 8)
+print(json.dumps({'wifi': wifi(), 'bt': bt(), 'vol': vol()}))

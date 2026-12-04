@@ -1,0 +1,14 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [ { "Name": "OREZ OS" } ],
+        "Category": "Miscellaneous",
+        "Description": "A glass folder for apps and games; stretch it and the first apps become big tiles",
+        "Icon": "orez-control",
+        "Id": "org.orez.folder",
+        "License": "MIT",
+        "Name": "OREZ Glass Folder",
+        "Version": "3.0"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

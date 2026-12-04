@@ -1,3 +1,20 @@
+## 2026-12-04 (later) OREZ 3.0 Glass final: orez-experience 3.0.1-1
+
+Owner decisions after seeing reference pictures made in ChatGPT (kept on the PC in `Videos/VideoStudio/Claude outputs/OREZ/OREZ_3.0_*reference.jpg`; the build must match their standard):
+- No top bar. Three separate floating bars along the bottom: left (launcher with ring icon, search, notifications, Control Centre), middle (his own task bar with pinned apps, untouched), right (tray arrow, Wi-Fi, Bluetooth, volume, clock).
+- Wi-Fi, Bluetooth and volume open as round glass bubbles (`org.orez.bubble`, mode per instance, data from `orez-status`); the tray's own three icons are moved behind the arrow.
+- Ring clock (`org.orez.home`): the arc fills with the minutes; greeting by time of day.
+- Glass folders (`org.orez.folder`): one desktop widget per folder, resized with Plasma's own widget handles; shape square, rectangle, circle or free from the right-click menu; when stretched the first apps become big tiles that launch directly; click opens a floating glass window (Plasma dialog, plain window as fallback) with rename, add (picker over all installed apps), remove and "make first"; dropping a .desktop adds it. `orez-folder new` adds a folder. First folders (Tools, Create, Games, Web) are filled from installed apps by `orez-home-data --folders`.
+- Removed: `org.orez.tabs`, `orez-tab`, the tile row, Ask Orez.
+- Layout script is version 2 (`glass-layout-2.done`); it also removes the top bar of the first 3.0 build if that was applied.
+- Theme frames now have pill corners with `hint-*-margin` elements; Glass.qml is painted on a Canvas (sheen, sweep, bright top edge).
+
+Status: source implemented, package built, copied to the PC. NOT installed, NOT hardware-tested.
+
+Evidence (workspace container, no Plasma): offscreen renders of every pure QtQuick view (ring clock, folders in six sizes and shapes, opened folder, cards with notices, three bubbles, glyphs) and a full-desktop composition (`OREZ_3.0_final_design_render.png`, bars mocked with the same glass); theme frames assembled with QSvgRenderer; `orez-status`, `orez-home-data --all/--folders/--one` run on sample data; JS parsed; shell syntax checked.
+
+Never run on Plasma, most likely to need a fix: three panels sharing the bottom edge (may stack instead of sitting side by side), `PlasmaCore.Dialog` for the folder window, `Plasmoid.contextualActions`, DropArea on a desktop widget, hiding tray items through `SystrayContainmentId`, standalone notifications widget, popup size of the bubbles, FrameSvg margin hints. No real blur exists behind desktop widgets, so cards and folders use a darker fill than the reference.
+
 ## 2026-12-04 OREZ 3.0 Glass: orez-experience 3.0.0-1
 
 Owner request: black-and-white glass UI and icon quality like his reference mock-up, his 12 ink images as the wallpaper set, layout left to the agent; complaint that the bottom bar loses his pinned apps after updates.
