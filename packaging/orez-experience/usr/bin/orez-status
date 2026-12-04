@@ -19,6 +19,12 @@ def wifi():
             try: d['signal'] = int(p[1])
             except ValueError: pass
             break
+    if d['on'] and not d['ssid']:   # the scan list can be empty for a moment; the active connection still has the name
+        for line in sh(['nmcli', '-t', '-f', 'NAME,TYPE', 'connection', 'show', '--active']).splitlines():
+            n, _, t = line.rpartition(':')
+            if t == '802-11-wireless' and n:
+                d['ssid'] = n.replace('\\:', ':'); d['signal'] = d['signal'] or 60
+                break
     d['wired'] = any(l.split(':')[:2] == ['ethernet', 'connected'] for l in sh(['nmcli', '-t', '-f', 'TYPE,STATE', 'dev']).splitlines())
     return d
 def bt():

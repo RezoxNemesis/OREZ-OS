@@ -14,14 +14,18 @@ for (var i = 0; i < ps.length; i++) {
     for (var j = 0; j < ws.length; j++) {
         var w = ws[j];
         if (w.type == "org.kde.plasma.systemtray") {
+            var hide = "org.kde.plasma.networkmanagement,org.kde.plasma.bluetooth,org.kde.plasma.volume";
             try {
+                // Older Plasma keeps the tray's settings in an inner containment; newer Plasma keeps them on the tray itself.
                 w.currentConfigGroup = [];
-                var inner = desktopById(w.readConfig("SystrayContainmentId"));
-                inner.currentConfigGroup = ["General"];
-                inner.writeConfig("hiddenItems", "org.kde.plasma.networkmanagement,org.kde.plasma.bluetooth,org.kde.plasma.volume");
-                inner.writeConfig("scaleIconsToFit", true);
-                inner.reloadConfig();
-                log.push("tray=ok");
+                var innerId = w.readConfig("SystrayContainmentId");
+                var inner = (innerId !== undefined && innerId !== null && String(innerId) !== "" && Number(innerId) > 0) ? desktopById(innerId) : null;
+                var target = inner ? inner : w;
+                target.currentConfigGroup = ["General"];
+                target.writeConfig("hiddenItems", hide);
+                target.writeConfig("scaleIconsToFit", true);
+                target.reloadConfig();
+                log.push(inner ? "tray=ok-inner" : "tray=ok-own");
             } catch (e) { log.push("tray-fail:" + e); }
         } else if (w.type == "org.kde.plasma.digitalclock") {
             try { w.currentConfigGroup = ["Appearance"]; w.writeConfig("showDate", false); w.reloadConfig(); log.push("clock=ok"); } catch (e) { log.push("clock-fail"); }
@@ -33,6 +37,7 @@ var ds = desktops();
 for (var d = 0; d < ds.length; d++) {
     var g = { x: 0, y: 0, width: 1920, height: 1080 };
     try { g = screenGeometry(ds[d].screen); } catch (e) { }
+    if (typeof MOVE_HOME === "undefined" || !MOVE_HOME) { break; }
     var old = ds[d].widgets("org.orez.home");
     for (var k = 0; k < old.length; k++) { try { old[k].remove(); } catch (e) { log.push("home-rm-fail"); } }
     try { ds[d].addWidget("org.orez.home", Math.round(g.width * 0.205), Math.round(g.height * 0.05), Math.round(g.width * 0.37), Math.round(g.height * 0.31)); log.push("home=moved"); }

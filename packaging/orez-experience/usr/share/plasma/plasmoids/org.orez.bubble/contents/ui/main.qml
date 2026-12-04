@@ -14,7 +14,7 @@ PlasmoidItem {
     function got(cmd, out) { if (cmd.indexOf("orez-status") !== 0) { return; } try { root.st = JSON.parse(out); } catch (e) { } }
     function ask(args) { if (runner.item) { runner.item.run("orez-status " + args); } }
     Timer { interval: root.expanded ? 2500 : 20000; running: true; repeat: true; onTriggered: root.ask("all") }
-    onExpandedChanged: if (expanded) { ask("all"); }
+    onExpandedChanged: (isOpen) => { if (isOpen) { root.ask("all"); } }
 
     compactRepresentation: MouseArea {
         Layout.minimumWidth: height * 0.9; Layout.preferredWidth: height * 0.9

@@ -1,3 +1,12 @@
+## 2026-12-04 orez-experience 3.0.5-1
+
+Hardware evidence after 3.0.4 (report 14:34, owner's crop at 14:38): `fixes: tray-fail:TypeError … clock=ok bars=3 home=moved icons=made=206`; the bars now float with pill corners. New problem: notification popups are cut off at the left screen edge (popup position "close to widget", and the bell now lives in the small left bar).
+- Fix: `plasmanotifyrc [Notifications] PopupPosition=BottomRight` (key confirmed in plasma-workspace `notificationsettings.kcfg`), written with `kwriteconfig6 --notify`.
+- Tray: his Plasma has no `SystrayContainmentId`; the fix now writes `hiddenItems` on the tray widget itself when no inner containment exists.
+- Home widget is re-placed only once (`MOVE_HOME`), so a clock the owner has moved stays where he put it.
+- Bubble: signal handler parameter warning fixed; `orez-status` falls back to the active connection name when the scan list is empty.
+Status: built, upgrade simulated in a container; not hardware-tested.
+
 ## 2026-12-04 first hardware result of 3.0 Glass and fixes: orez-experience 3.0.4-1
 
 Hardware evidence (owner's screenshots at 14:21 and 14:24, report of 14:19): 3.0.3-1 installed; layout script result `left=made tray-hide-fail right=made home=added cards=added`; three bars DO sit side by side on the bottom edge; ring clock, cards, bubbles, quick buttons, glass icons (100 made), wallpaper all appeared; sensors and `orez-status` return real values.

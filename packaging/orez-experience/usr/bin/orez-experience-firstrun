@@ -5,19 +5,24 @@
 set -u
 cfg="${XDG_CONFIG_HOME:-$HOME/.config}/orez"; mkdir -p "$cfg"
 mark="$cfg/experience-3.0-final.done"; laymark="$cfg/glass-layout-2.done"
-fixmark="$cfg/glass-fixes-3.0.4.done"
+fixmark="$cfg/glass-fixes-3.0.5.done"
 qd=""; for q in qdbus6 qdbus-qt6 qdbus; do command -v "$q" >/dev/null 2>&1 && { qd="$q"; break; }; done
 fixes() {   # corrections found on the first hardware test; safe to repeat
   [ -n "$qd" ] || return 0
-  fr="$("$qd" org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "$(cat /usr/share/orez/glass-fix.js)" 2>&1 | tr '\n' ' ')"
+  mh=true; [ -e "$cfg/glass-fixes-3.0.4.done" ] && mh=false     # the ring clock is moved off the icons only once
+  fr="$("$qd" org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "var MOVE_HOME = $mh;
+$(cat /usr/share/orez/glass-fix.js)" 2>&1 | tr '\n' ' ')"
+  [ -e "$cfg/glass-fixes-3.0.4.done" ] || echo moved > "$cfg/glass-fixes-3.0.4.done"
+  # notices appear bottom-right; "close to the bell" put them half off the screen beside the small left bar
+  command -v kwriteconfig6 >/dev/null 2>&1 && kwriteconfig6 --notify --file plasmanotifyrc --group Notifications --key PopupPosition BottomRight
   fi="$(orez-icons --apply color 2>&1 | tail -1)"
   echo "$(date '+%F %T') $fr icons=$fi" > "$fixmark"
 }
 if [ -e "$mark" ] && [ "${1:-}" != "--again" ]; then
   if grep -q '^done' "$mark" 2>/dev/null && [ ! -e "$fixmark" ]; then
     sleep 12; orez-dock save >/dev/null 2>&1; fixes
-    report="$(orez-doctor 2>/dev/null)"; printf '\n===== fixes 3.0.4 =====\n%s\n' "$(cat "$fixmark" 2>/dev/null)" >> "$report" 2>/dev/null
-    command -v kdialog >/dev/null 2>&1 && kdialog --title "OREZ 3.0.4" --passivepopup "Fixes applied: bars float and hide under full-screen windows, clock moved off your desktop icons, icons back in their own colours. Log out and in once for the icons." 12
+    report="$(orez-doctor 2>/dev/null)"; printf '\n===== fixes 3.0.5 =====\n%s\n' "$(cat "$fixmark" 2>/dev/null)" >> "$report" 2>/dev/null
+    command -v kdialog >/dev/null 2>&1 && kdialog --title "OREZ 3.0.5" --passivepopup "Fixes applied: notices now appear at the bottom right, old Wi-Fi and volume icons go behind the arrow." 10
   fi
   exit 0
 fi
