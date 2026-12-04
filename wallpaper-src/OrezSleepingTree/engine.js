@@ -95,7 +95,7 @@ export class Engine {
           c *= uExp * uTint;
           c = aces(c * uGrade.x);
           c = pow(c, vec3(1.0 / 2.2));
-          c = pow(c, vec3(uGrade.y)); { float lm = dot(c, vec3(0.299, 0.587, 0.114)); float rk = smoothstep(1.7, 2.7, c.r / (max(c.g, c.b) + 0.015)); c = mix(vec3(lm), vec3(c.r, c.g * 0.6, c.b * 0.6), rk); }   /* OREZ wallpaper: black and white, with pure reds left red (the low blossoms) */
+          c = pow(c, vec3(uGrade.y)); { float lm = dot(c, vec3(0.299, 0.587, 0.114)); float rk = smoothstep(1.4, 2.2, c.r / (max(c.g, c.b) + 0.015)); c = mix(vec3(lm), vec3(c.r, c.g * 0.6, c.b * 0.6), rk); }   /* OREZ wallpaper: black and white, with pure reds left red (the low blossoms) */
           float l = dot(c, vec3(0.299, 0.587, 0.114)); c = mix(vec3(l), c, uGrade.z);
           c += uSplitS * (1.0 - l) * (1.0 - l) + uSplitH * l * l;   /* split tone: a colour in the shadows, another in the light */
           c = c + uLift * (1.0 - c);
