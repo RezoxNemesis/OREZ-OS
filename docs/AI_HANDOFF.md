@@ -1,3 +1,20 @@
+## 3.3.2-1 (2026-12-04, session 0158cH9v5U2WaggpbJKM8TQG) — built, NOT yet hardware-tested
+
+Owner after 3.3.1: Island "not smart enough to know when to hide, when to come back", no smooth change from pill to panel, slow to appear; glass folder apps STILL do not open ("the apps just can adjust the position").
+
+Evidence gathered: `orez-report.txt` of 15:51 (written by the update itself, before he tried) shows 3.3.1-1 installed, `gio`, `kioclient`, `kstart` all present, open log empty. Clicks reproduced offscreen with QtTest: `FolderPanel` and `FolderView` DO emit `launch` with the right path. Two different openers (kioclient, then own Popen) both "failed", so the cause is probably upstream of the opener or common to both. ROOT CAUSE NOT FOUND. Found on the way:
+- **Updates never reloaded plasmashell.** Widget QML is read once per login, so widget changes only arrived after his next login. `orez-experience-firstrun --again` now, on a PC that already has Glass, skips the yes/no, runs the fix-ups and restarts only plasmashell (`systemctl --user --no-block restart plasma-plasmashell.service`, else `plasmashell --replace`); result in `~/.config/orez/shell-reload.log` and the report (`shell_reload:`).
+- Anything a widget starts through the executable engine lives in plasmashell's cgroup. `orez-open` now starts apps in their own scope (`systemd-run --user --scope`), falling back to a plain start, then `kioclient exec`, then `gio launch`. Still true for `orez-control` / `orez-pulse --show` started from widgets: they close when the shell reloads.
+
+Changes:
+- `orez-open`: logs `asked …` first and every outcome; copies the last 60 log lines to `<Videos>/VideoStudio/Claude outputs/OREZ/orez-open-log.txt` so the next session can READ what happened without asking the owner; desktop notification when an app could not be opened; finds a launcher by file name if its path moved; prints ok/fail.
+- Second, separate way to launch: `orez-open.desktop` handles `orez:open?p=<path>` (only launchers inside the normal launcher folders). The folder widget waits 1.8 s for ok/fail from the first way, else calls `Qt.openUrlExternally("orez:…")`. The log says `widget` or `link`, so the report shows which way works on his PC.
+- Folder widget: clicking ANY app icon opens the app (before: only big tiles; small ones opened the folder). The glass, `+N` and the folder's name open the folder.
+- Island (`IslandView.qml` rewritten top half): modes hidden / mini / pill / panel. Hidden when nothing to say or the front window is full screen; paused 20 s -> gone until it plays again; update note 14 s; Creator Mode 8 s. Mini (96x40, moving bars or timer time) while the front window is maximised and the mouse is elsewhere; hover grows it; a new track shows the full pill 5 s. Size, corner and content cross-fade are animated (280 ms), appear/disappear fades and scales (230 ms). Panel folds 5 s after the mouse leaves.
+- `Wins.qml` (org.kde.taskmanager TasksModel: activeTask IsFullScreen/IsMaximized) and `Mpris.qml` (org.kde.plasma.private.mpris, used ONLY as a doorbell to poll at once) are loaded by Loader; if either fails the Island works as before. NEITHER IS HARDWARE-TESTED; the report prints whether the modules exist. Idle poll 12 s -> 6 s.
+
+Tested in workspace only: opener (dedupe, link refuse, moved launcher, fallback), folder clicks (QtTest), Island state machine and transition (offscreen, design render). NEXT SESSION: stage and read `orez-open-log.txt` and `orez-report.txt` first.
+
 ## 2026-12-04 orez-experience 3.3.1-1: Pulse start failure fixed
 
 Hardware evidence (report 15:43, 3.3.0-1 installed): `orez-pulse[…]: ModuleNotFoundError: No module named 'PySide6.QtNetwork'`, `pulse running: 0`. Cause: the single-instance change of 3.0.6 imported QtNetwork, which is not installed (only python3-pyside6.qtwidgets is a dependency). Fix: single instance through a Unix socket from Python's standard library plus `QSocketNotifier` (QtCore).

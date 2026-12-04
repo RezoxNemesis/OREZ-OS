@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=OREZ Open
+Comment=Opens an app for the glass folders
+Exec=orez-open %u
+Icon=orez-control
+Terminal=false
+NoDisplay=true
+MimeType=x-scheme-handler/orez;

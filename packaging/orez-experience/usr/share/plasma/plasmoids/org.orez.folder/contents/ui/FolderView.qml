@@ -1,7 +1,7 @@
 import QtQuick
 
 // A closed glass folder. Its size decides what it shows: small = a grid of small icons;
-// stretched = the first apps become big tiles that launch directly. Pure QtQuick.
+// stretched = the first apps become big tiles. Clicking any app opens it; clicking the glass or +N opens the folder. Pure QtQuick.
 Item {
     id: v
     property string name: "Folder"
@@ -104,7 +104,7 @@ Item {
                 MouseArea {
                     id: m; anchors.fill: parent; hoverEnabled: true
                     scale: pressed ? 0.95 : 1
-                    onClicked: { if (modelData.big && modelData.app) { v.launch(modelData.app.id); } else { v.open(); } }
+                    onClicked: { if (modelData.app) { v.launch(modelData.app.id); } else { v.open(); } }   // an app opens at once; "+N" and the empty glass open the folder
                 }
             }
         }
@@ -123,5 +123,6 @@ Item {
         anchors.horizontalCenter: parent.horizontalCenter; y: box.y + box.height + 6
         width: parent.width; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight
         text: v.name; color: "white"; font.pixelSize: 22; font.weight: Font.Medium; style: Text.Raised; styleColor: Qt.rgba(0, 0, 0, 0.6)
+        MouseArea { anchors.fill: parent; onClicked: v.open() }
     }
 }

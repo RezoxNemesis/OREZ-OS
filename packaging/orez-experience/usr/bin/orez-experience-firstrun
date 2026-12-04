@@ -6,6 +6,14 @@ set -u
 cfg="${XDG_CONFIG_HOME:-$HOME/.config}/orez"; mkdir -p "$cfg"
 mark="$cfg/experience-3.0-final.done"; laymark="$cfg/glass-layout-2.done"
 fixmark="$cfg/glass-fixes-3.3.0.done"
+reload_shell() {   # widgets are read once when the desktop starts; this restarts only the desktop (bars, widgets), open windows stay
+  pgrep -f /usr/lib/orez/pulse.py >/dev/null 2>&1 || { command -v systemd-run >/dev/null 2>&1 && systemd-run --user --collect --quiet orez-pulse >/dev/null 2>&1; }
+  how=none
+  if systemctl --user is-active --quiet plasma-plasmashell.service 2>/dev/null; then how=systemd; systemctl --user --no-block restart plasma-plasmashell.service
+  elif command -v plasmashell >/dev/null 2>&1; then how=replace; (setsid plasmashell --replace >/dev/null 2>&1 &)
+  fi
+  echo "$(date '+%F %T') $how $(dpkg-query -W -f='${Version}' orez-experience 2>/dev/null)" > "$cfg/shell-reload.log"
+}
 qd=""; for q in qdbus6 qdbus-qt6 qdbus; do command -v "$q" >/dev/null 2>&1 && { qd="$q"; break; }; done
 fixes() {   # corrections found on the first hardware test; safe to repeat
   [ -n "$qd" ] || return 0
@@ -32,6 +40,11 @@ if [ -e "$mark" ] && [ "${1:-}" != "--again" ]; then
     command -v kdialog >/dev/null 2>&1 && kdialog --title "OREZ 3.3" --passivepopup "OREZ 3.3 is on: Control Centre → Live wallpaper has five moving scenes. Click the Island to control music and background video." 14
   fi
   exit 0
+fi
+if [ "${1:-}" = "--again" ] && grep -q '^done' "$mark" 2>/dev/null && [ -e "$laymark" ]; then   # an update on a PC that already has Glass
+  orez-dock save >/dev/null 2>&1; fixes; orez-doctor >/dev/null 2>&1
+  command -v kdialog >/dev/null 2>&1 && kdialog --title "OREZ update" --passivepopup "Installed. The bars and widgets blink once while the desktop reloads. Your open windows stay." 8 >/dev/null 2>&1 &
+  sleep 2; reload_shell; exit 0
 fi
 [ "${1:-}" = "--again" ] || sleep 12
 command -v kdialog >/dev/null 2>&1 || exit 0

@@ -13,7 +13,12 @@ PlasmoidItem {
     function save(list) { Plasmoid.configuration.apps = JSON.stringify(list); }
     function sh(s) { return "'" + String(s).replace(/'/g, "'\\''") + "'"; }
     function run(cmd) { if (runner.item) { runner.item.run(cmd); } }
+    // Opening an app: the widget asks orez-open. If no answer comes back, the desktop is asked to open an orez: link instead (a second, separate way).
+    property string pending: ""
+    function launch(id) { if (!id) { return; } root.pending = id; root.run("orez-open " + root.sh(id)); second.restart(); }
+    Timer { id: second; interval: 1800; onTriggered: { if (root.pending !== "") { Qt.openUrlExternally("orez:open?p=" + encodeURIComponent(root.pending)); root.pending = ""; } } }
     function got(cmd, out) {
+        if (cmd.indexOf("orez-open ") === 0) { if (String(out).indexOf("ok") >= 0 || String(out).indexOf("fail") >= 0) { root.pending = ""; second.stop(); } return; }
         if (cmd === "orez-home-data --all") { try { root.allApps = JSON.parse(out); } catch (e) { } return; }
         if (cmd.indexOf("orez-home-data --one ") === 0) {
             try {
@@ -41,7 +46,7 @@ PlasmoidItem {
         onLoaded: {
             var p = item.panel;
             p.iconDelegate = iconComp;
-            p.launch.connect(function (id) { root.run("orez-open " + root.sh(id)); });
+            p.launch.connect(function (id) { root.launch(id); });
             p.closeMe.connect(function () { win.item.visible = false; });
             p.renamed.connect(function (t) { Plasmoid.configuration.name = t; });
             p.changed.connect(function (l) { root.save(l); });
@@ -66,7 +71,7 @@ PlasmoidItem {
         shape: Plasmoid.configuration.shape
         apps: root.apps()
         iconDelegate: iconComp
-        onLaunch: (id) => root.run("orez-open " + root.sh(id))
+        onLaunch: (id) => root.launch(id)
         onOpen: root.openWin()
         onDropped: (url) => root.run("orez-home-data --one " + root.sh(url))
     }

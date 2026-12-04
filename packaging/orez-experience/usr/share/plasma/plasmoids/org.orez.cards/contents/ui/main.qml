@@ -25,16 +25,20 @@ PlasmoidItem {
     }
     function run(cmd) { if (runner.item) { runner.item.run(cmd); } }
     function sh(s) { return "'" + String(s).replace(/'/g, "'\\''") + "'"; }
-    // every 4 s while music plays, else every 12 s; counts how long the GPU has been busy for the Island
+    // The Island's eyes: what the front window is doing, and a doorbell for players. Both are optional; without them it still works, only slower.
+    Loader { id: wins; source: "Wins.qml" }
+    Loader { id: bell; source: "Mpris.qml"; onLoaded: item.changed.connect(function () { soon.restart(); }) }
+    Timer { id: soon; interval: 250; onTriggered: root.run("orez-live all") }
+    // a look every 2 s while the panel is open, 4 s while something plays, else 6 s; counts how long the GPU has been busy
     Timer {
-        interval: (island.item && island.item.view.expanded) ? 2000 : ((root.live.media && root.live.media.playing) || (root.live.timer && root.live.timer.active)) ? 4000 : 12000; running: true; repeat: true
+        interval: (island.item && island.item.view.expanded) ? 2000 : ((root.live.media && root.live.media.playing) || (root.live.timer && root.live.timer.active)) ? 4000 : 6000; running: true; repeat: true
         onTriggered: { root.run("orez-live all"); var g = sens.item ? sens.item.gpu : 0; root.busyFor = g >= 85 ? root.busyFor + interval / 1000 : 0; }
     }
     Loader {
         id: island
         source: Plasmoid.configuration.island ? "IslandDialog.qml" : ""
         onLoaded: {
-            item.view.playerAct.connect(function (id, what, arg) { root.run("orez-live player " + root.sh(id) + " " + what + (arg !== "" ? " " + root.sh(arg) : "")); });
+            item.view.playerAct.connect(function (id, what, arg) { root.run("orez-live player " + root.sh(id) + " " + what + (arg !== "" ? " " + root.sh(arg) : "")); soon.restart(); });
             item.view.timerAct.connect(function (what, arg) { root.run("orez-live timer " + what + (arg !== "" ? " " + root.sh(arg) : "")); });
             item.view.act.connect(function (c) { root.run(c); });
         }
@@ -44,6 +48,8 @@ PlasmoidItem {
     Binding { target: island.item ? island.item.view : null; property: "toggles"; value: root.live.toggles || ({}); when: island.item !== null }
     Binding { target: island.item ? island.item.view : null; property: "notices"; value: root.live.notices || []; when: island.item !== null }
     Binding { target: island.item ? island.item.view : null; property: "gpu"; value: sens.item ? sens.item.gpu : 0; when: island.item !== null }
+    Binding { target: island.item ? island.item.view : null; property: "fullscreen"; value: wins.item ? wins.item.fullscreen : false; when: island.item !== null }
+    Binding { target: island.item ? island.item.view : null; property: "maximized"; value: wins.item ? wins.item.maximized : false; when: island.item !== null }
     Binding { target: island.item ? island.item.view : null; property: "busyFor"; value: root.busyFor; when: island.item !== null }
     Plasmoid.contextualActions: [
         PlasmaCore.Action { text: "New glass folder"; icon.name: "folder-new"; onTriggered: root.run("orez-folder new") },

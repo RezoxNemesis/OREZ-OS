@@ -11,44 +11,133 @@ Item {
     property var notices: []
     property real gpu: 0
     property int busyFor: 0                      // seconds the GPU has been above 85 %
+    property bool fullscreen: false              // the window in front fills the whole screen (a film, a game)
+    property bool maximized: false               // the window in front is maximised: the Island shrinks so it does not sit on its tabs
     property bool expanded: false
     signal playerAct(string id, string what, string arg)
     signal timerAct(string what, string arg)
     signal act(string cmd)
 
-    // seconds since the last data arrived, so progress keeps moving between two polls
+    // ---- clocks, in seconds. drift = since the last data arrived, so progress keeps moving between two polls
     property real drift: 0
+    property int pausedFor: 0                    // how long the main player has been paused
+    property int announce: 0                     // a new song or video shows the whole pill for a few seconds
+    property int away: 99                        // since the mouse left the Island
+    property int noteLeft: 0
+    property int creatorLeft: 0
+    property string lastTrack: ""
+    property string lastNote: ""
+    property bool lastCreator: false
     onPlayersChanged: drift = 0
-    Timer { interval: 1000; running: true; repeat: true; onTriggered: { i.drift += 1; if (i.expanded && !hover.hovered) { i.idle += 1; if (i.idle > 25) { i.expanded = false; } } else { i.idle = 0; } } }
-    property int idle: 0
-    HoverHandler { id: hover }
+    HoverHandler { id: hover; onHoveredChanged: if (hovered) { i.away = 0; } }
+    Timer {
+        interval: 1000; running: true; repeat: true
+        onTriggered: {
+            i.drift += 1;
+            i.pausedFor = (i.main && !i.main.playing) ? i.pausedFor + 1 : 0;
+            if (i.announce > 0) { i.announce -= 1; }
+            if (i.noteLeft > 0) { i.noteLeft -= 1; }
+            if (i.creatorLeft > 0) { i.creatorLeft -= 1; }
+            i.away = hover.hovered ? 0 : i.away + 1;
+            if (i.expanded && i.away >= 5) { i.expanded = false; }      // the panel folds back 5 s after the mouse leaves
+        }
+    }
 
     function fmt(s) { s = Math.max(0, Math.round(s)); var m = Math.floor(s / 60), r = s % 60; return m + ":" + (r < 10 ? "0" : "") + r; }
     function posOf(p) { return Math.min(p.len > 0 ? p.len : 1e9, p.pos + (p.playing ? drift : 0)); }
     readonly property var main: players.length > 0 ? players[0] : null
+    onMainChanged: { var k = main ? main.id + "|" + main.title : ""; if (k !== lastTrack) { lastTrack = k; if (main && main.playing) { announce = 5; } } }
+    readonly property var note: { for (var k = 0; k < notices.length; k++) { if (String(notices[k].t).indexOf("update ready") >= 0) { return notices[k]; } } return null; }
+    onNoteChanged: { var k = note ? String(note.t) : ""; if (k !== lastNote) { lastNote = k; noteLeft = note ? 14 : 0; } }
+    onTogglesChanged: { var c = toggles.creator === true; if (c && !lastCreator) { creatorLeft = 8; } lastCreator = c; }
+    onFullscreenChanged: if (fullscreen) { expanded = false; }
+    onExpandedChanged: if (expanded) { away = 0; }
+
+    // What the Island has to say right now, or null. Things that are over step aside by themselves:
+    // paused for 20 s -> gone until it plays again; an update note shows 14 s; Creator Mode 8 s.
     readonly property var item: {
-        if (timer.active === true) { var left = Math.max(0, (timer.left || 0) - drift); return { kind: "timer", ring: timer.total > 0 ? 1 - left / timer.total : 0, title: timer.label || "Timer", sub: fmt(left) + " left", glyph: "⏱" }; }
-        if (busyFor >= 45) { return { kind: "work", ring: gpu / 100, title: "Heavy work on the GPU", sub: Math.round(gpu) + "% for " + (busyFor >= 120 ? Math.round(busyFor / 60) + " min" : busyFor + " s"), glyph: String(Math.round(gpu)) }; }
-        if (main) { return { kind: "media", ring: main.len > 0 ? Math.min(1, posOf(main) / main.len) : 0, title: main.title, sub: (main.artist ? main.artist + "  ·  " : "") + main.app + (main.playing ? "" : "  ·  paused"), glyph: "♪" }; }
-        for (var k = 0; k < notices.length; k++) { if (String(notices[k].t).indexOf("update ready") >= 0) { return { kind: "note", ring: 1, title: notices[k].t, sub: "click to install", glyph: "↓", cmd: notices[k].c }; } }
-        if (toggles.creator === true) { return { kind: "creator", ring: 1, title: "Creator Mode is on", sub: "full power, no sleep", glyph: "⚡" }; }
+        if (timer.active === true) { var left = Math.max(0, (timer.left || 0) - drift); return { kind: "timer", ring: timer.total > 0 ? 1 - left / timer.total : 0, title: timer.label || "Timer", sub: fmt(left) + " left", glyph: "⏱", short: fmt(left) }; }
+        if (busyFor >= 45) { return { kind: "work", ring: gpu / 100, title: "Heavy work on the GPU", sub: Math.round(gpu) + "% for " + (busyFor >= 120 ? Math.round(busyFor / 60) + " min" : busyFor + " s"), glyph: String(Math.round(gpu)), short: Math.round(gpu) + "%" }; }
+        if (main && (main.playing || pausedFor < 20 || expanded)) { return { kind: "media", ring: main.len > 0 ? Math.min(1, posOf(main) / main.len) : 0, title: main.title, sub: (main.artist ? main.artist + "  ·  " : "") + main.app + (main.playing ? "" : "  ·  paused"), glyph: "♪", short: "" }; }
+        if (note && noteLeft > 0) { return { kind: "note", ring: 1, title: note.t, sub: "click to install", glyph: "↓", cmd: note.c, short: "" }; }
+        if (toggles.creator === true && creatorLeft > 0) { return { kind: "creator", ring: 1, title: "Creator Mode is on", sub: "full power, no sleep", glyph: "⚡", short: "" }; }
         return null;
     }
-    readonly property bool active: item !== null || expanded
+    // hidden: nothing to say, or a full-screen window is in front.   mini: a maximised window is in front and the mouse is elsewhere.
+    readonly property string mode: expanded ? "panel" : (item === null || fullscreen) ? "hidden"
+        : (maximized && !hover.hovered && away >= 2 && announce === 0 && item.kind !== "note") ? "mini" : "pill"
+    property string shape: "pill"                // the last visible mode, so it keeps its form while fading out
+    onModeChanged: if (mode !== "hidden") { shape = mode; }
+    property real show: mode === "hidden" ? 0 : 1
+    Behavior on show { NumberAnimation { duration: 230; easing.type: Easing.OutCubic } }
+    readonly property bool active: mode !== "hidden" || show > 0.01
+
     readonly property real pillW: Math.max(320, Math.min(540, 170 + Math.max(t1.implicitWidth, t2.implicitWidth)))
-    implicitWidth: expanded ? 560 : pillW
-    implicitHeight: expanded ? panel.implicitHeight : 64
+    readonly property real miniW: (item && item.short !== "") ? 58 + mt.implicitWidth : 96
+    property real w: shape === "panel" ? 560 : shape === "mini" ? miniW : pillW
+    property real h: shape === "panel" ? panel.implicitHeight : shape === "mini" ? 40 : 64
+    property real rad: shape === "panel" ? 30 : 32
+    Behavior on w { NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
+    Behavior on h { NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
+    Behavior on rad { NumberAnimation { duration: 280 } }
+    implicitWidth: w
+    implicitHeight: h
+
+    Item {
+    id: body
+    anchors.fill: parent; clip: true
+    opacity: i.show; scale: 0.9 + 0.1 * i.show; transformOrigin: Item.Top
 
     Rectangle {
-        anchors.fill: parent; radius: i.expanded ? 30 : height / 2
+        anchors.fill: parent; radius: Math.min(i.rad, height / 2)
         gradient: Gradient { GradientStop { position: 0; color: Qt.rgba(0.30, 0.30, 0.32, 0.90) } GradientStop { position: 1; color: Qt.rgba(0.04, 0.04, 0.05, 0.95) } }
         border.width: 1.5; border.color: Qt.rgba(1, 1, 1, 0.6)
     }
 
+    // ------------------------------------------------------------ the small form, over a maximised window
+    Item {
+        id: mini
+        width: parent.width; height: 40; opacity: i.shape === "mini" ? 1 : 0; visible: opacity > 0.01
+        Behavior on opacity { NumberAnimation { duration: 150 } }
+        MouseArea { anchors.fill: parent; enabled: i.shape === "mini"; onClicked: { i.expanded = true; i.away = 0; } }
+        Canvas {
+            id: mring; x: 8; width: 26; height: 26; anchors.verticalCenter: parent.verticalCenter
+            property real f: i.item ? i.item.ring : 0
+            onFChanged: requestPaint()
+            onPaint: { var c = getContext("2d"); c.reset();
+                c.lineWidth = 1.5; c.strokeStyle = "rgba(255,255,255,0.35)"; c.beginPath(); c.arc(13, 13, 10, 0, Math.PI * 2); c.stroke();
+                c.lineWidth = 3; c.lineCap = "round"; c.strokeStyle = "#fff"; c.beginPath(); c.arc(13, 13, 10, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0.01, f)); c.stroke(); }
+        }
+        Text { id: mt; x: 42; anchors.verticalCenter: parent.verticalCenter; visible: text !== ""; text: i.item ? i.item.short : ""; color: "white"; font.pixelSize: 14; font.weight: Font.DemiBold }
+        // three bars that move while something plays
+        Row {
+            visible: i.item !== null && i.item.kind === "media"; x: 46; anchors.verticalCenter: parent.verticalCenter; height: 20; spacing: 5
+            Repeater {
+                model: 3
+                Item {
+                    id: bar; width: 5; height: 20
+                    property int n: index
+                    Rectangle {
+                        width: 5; radius: 2.5; color: "white"; anchors.bottom: parent.bottom
+                        height: 6 + (18 - bar.n * 4 - 6) * bar.beat
+                    }
+                    property real beat: 0
+                    SequentialAnimation on beat {
+                        running: mini.visible && i.main !== null && i.main.playing; loops: Animation.Infinite
+                        NumberAnimation { to: 1; duration: 320 + bar.n * 90; easing.type: Easing.InOutSine }
+                        NumberAnimation { to: 0.1; duration: 380 + bar.n * 70; easing.type: Easing.InOutSine }
+                    }
+                }
+            }
+        }
+        Text { visible: i.item !== null && i.item.kind !== "media" && i.item.short === ""; x: 46; anchors.verticalCenter: parent.verticalCenter; text: i.item ? i.item.glyph : ""; color: "white"; font.pixelSize: 15 }
+    }
+
     // ------------------------------------------------------------ the pill
     Item {
-        visible: !i.expanded; anchors.fill: parent
-        MouseArea { anchors.fill: parent; onClicked: { if (i.item && i.item.cmd) { i.act(i.item.cmd); } else { i.expanded = true; i.idle = 0; } } }
+        width: parent.width; height: 64; opacity: i.shape === "pill" ? 1 : 0; visible: opacity > 0.01
+        Behavior on opacity { NumberAnimation { duration: 170 } }
+        MouseArea { anchors.fill: parent; enabled: i.shape === "pill"; onClicked: { if (i.item && i.item.cmd) { i.act(i.item.cmd); i.noteLeft = 0; } else { i.expanded = true; i.away = 0; } } }
         Canvas {
             id: ring; x: 12; width: 44; height: 44; anchors.verticalCenter: parent.verticalCenter
             property real f: i.item ? i.item.ring : 0
@@ -72,7 +161,7 @@ Item {
                 Rectangle {
                     width: 40; height: 40; radius: 20; color: qm.containsMouse ? Qt.rgba(1, 1, 1, 0.2) : "transparent"; border.width: 1.2; border.color: Qt.rgba(1, 1, 1, 0.7)
                     Text { anchors.centerIn: parent; text: modelData.s; color: "white"; font.pixelSize: 15 }
-                    MouseArea { id: qm; anchors.fill: parent; hoverEnabled: true; onClicked: i.playerAct(i.main.id, modelData.a, "") }
+                    MouseArea { id: qm; anchors.fill: parent; hoverEnabled: true; enabled: i.shape === "pill"; onClicked: i.playerAct(i.main.id, modelData.a, "") }
                 }
             }
         }
@@ -81,7 +170,9 @@ Item {
     // ------------------------------------------------------------ the open panel
     Column {
         id: panel
-        visible: i.expanded; width: parent.width; padding: 20; spacing: 14
+        width: 560; x: (parent.width - 560) / 2; padding: 20; spacing: 14
+        opacity: i.shape === "panel" ? 1 : 0; visible: opacity > 0.01; enabled: i.shape === "panel"
+        Behavior on opacity { NumberAnimation { duration: 220 } }
         Item {
             width: parent.width - 40; height: 30
             Text { text: "OREZ Island"; color: "white"; font.pixelSize: 19; font.weight: Font.DemiBold; anchors.verticalCenter: parent.verticalCenter }
@@ -180,5 +271,6 @@ Item {
             }
         }
         Item { width: 1; height: 2 }
+    }
     }
 }
