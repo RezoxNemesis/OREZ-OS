@@ -5,6 +5,7 @@ import QtQuick
 Item {
     id: v
     property string userName: ""
+    property string weather: ""          // one short line, empty when weather is off
     property date now: new Date()
     readonly property real u: Math.max(0.5, Math.min(width / 640, height / 300))
     function greeting() {
@@ -22,9 +23,16 @@ Item {
             anchors.fill: parent
             onPaint: {
                 var c = getContext("2d"); c.reset();
-                var cx = width / 2, cy = height / 2, r = width / 2 - 14 * v.u;
+                var cx = width / 2, cy = height / 2, r = width / 2 - 22 * v.u;
                 var f = (v.now.getMinutes() + v.now.getSeconds() / 60) / 60;
                 var a0 = -Math.PI / 2, a1 = a0 + Math.PI * 2 * Math.max(0.004, f);
+                // outer thin ring: how much of the day has passed, with the sun or the moon riding on it
+                var ro = width / 2 - 3 * v.u, df = (v.now.getHours() * 60 + v.now.getMinutes()) / 1440, da = -Math.PI / 2 + Math.PI * 2 * df;
+                c.lineWidth = 1.2 * v.u; c.strokeStyle = "rgba(255,255,255,0.22)"; c.beginPath(); c.arc(cx, cy, ro, 0, Math.PI * 2); c.stroke();
+                c.lineWidth = 2.2 * v.u; c.strokeStyle = "rgba(255,255,255,0.75)"; c.beginPath(); c.arc(cx, cy, ro, -Math.PI / 2, da); c.stroke();
+                var sx = cx + ro * Math.cos(da), sy = cy + ro * Math.sin(da), night = v.now.getHours() < 6 || v.now.getHours() >= 19;
+                c.fillStyle = "#ffffff"; c.beginPath(); c.arc(sx, sy, 6.5 * v.u, 0, Math.PI * 2); c.fill();
+                if (night) { c.fillStyle = "#101012"; c.beginPath(); c.arc(sx + 3 * v.u, sy - 2 * v.u, 5.4 * v.u, 0, Math.PI * 2); c.fill(); }
                 c.fillStyle = "rgba(0,0,0,0.28)"; c.beginPath(); c.arc(cx, cy, r, 0, Math.PI * 2); c.fill();
                 c.lineWidth = 3 * v.u; c.strokeStyle = "rgba(255,255,255,0.50)"; c.beginPath(); c.arc(cx, cy, r, 0, Math.PI * 2); c.stroke();
                 c.lineCap = "round";
@@ -39,8 +47,10 @@ Item {
         }
         Column {
             anchors.centerIn: parent; spacing: -4 * v.u
-            Text { anchors.horizontalCenter: parent.horizontalCenter; text: Qt.formatTime(v.now, "h:mm AP").replace(/\s*[AaPp]\.?[Mm]\.?$/, ""); color: "white"; font.pixelSize: 72 * v.u; font.weight: Font.Light }
-            Text { anchors.horizontalCenter: parent.horizontalCenter; text: v.now.getHours() < 12 ? "AM" : "PM"; color: "white"; font.pixelSize: 26 * v.u; font.weight: Font.Normal }
+            Text { anchors.horizontalCenter: parent.horizontalCenter; text: Qt.formatTime(v.now, "h:mm AP").replace(/\s*[AaPp]\.?[Mm]\.?$/, ""); color: "white"; font.pixelSize: 66 * v.u; font.weight: Font.Light }
+            Text { anchors.horizontalCenter: parent.horizontalCenter; text: v.now.getHours() < 12 ? "AM" : "PM"; color: "white"; font.pixelSize: 24 * v.u; font.weight: Font.Normal }
+            Item { width: 1; height: 8 * v.u; visible: v.weather.length > 0 }
+            Text { visible: v.weather.length > 0; anchors.horizontalCenter: parent.horizontalCenter; text: v.weather; color: Qt.rgba(1, 1, 1, 0.9); font.pixelSize: 14 * v.u; width: Math.min(implicitWidth, 170 * v.u); elide: Text.ElideRight }
         }
     }
     Column {

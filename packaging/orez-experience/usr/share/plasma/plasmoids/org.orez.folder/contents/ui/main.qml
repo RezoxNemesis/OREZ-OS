@@ -55,12 +55,13 @@ PlasmoidItem {
         PlasmaCore.Action { text: "Shape: rectangle"; icon.name: "draw-rectangle"; onTriggered: Plasmoid.configuration.shape = "rectangle" },
         PlasmaCore.Action { text: "Shape: circle"; icon.name: "draw-circle"; onTriggered: Plasmoid.configuration.shape = "circle" },
         PlasmaCore.Action { text: "Shape: free size"; icon.name: "transform-scale"; onTriggered: Plasmoid.configuration.shape = "free" },
-        PlasmaCore.Action { text: "New glass folder"; icon.name: "folder-new"; onTriggered: root.run("orez-folder new") }
+        PlasmaCore.Action { text: "New glass folder"; icon.name: "folder-new"; onTriggered: root.run("orez-folder new") },
+        PlasmaCore.Action { text: "New quick note"; icon.name: "note"; onTriggered: root.run("orez-folder note") }
     ]
 
     fullRepresentation: FolderView {
         Layout.minimumWidth: 110; Layout.minimumHeight: 130
-        implicitWidth: 190; implicitHeight: 224
+        implicitWidth: 214; implicitHeight: 254
         name: Plasmoid.configuration.name
         shape: Plasmoid.configuration.shape
         apps: root.apps()

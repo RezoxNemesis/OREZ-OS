@@ -1,3 +1,19 @@
+## 2026-12-04 OREZ 3.1: orez-experience 3.1.0-1
+
+Hardware evidence before this build (owner's full screenshot at 14:57 with 3.0.6): three floating pill bars that no longer overlap, ring clock clear of the icons, cards with live values, a glass folder made by the owner with two big tiles (so the folder window and app picker work on Plasma 6.6.7), icons in colour. Owner: "now it's really good" and asked for the next ideas; he approved all of them from a reference picture (`OREZ_next_ideas_reference.jpg`).
+
+New in 3.1:
+- `orez-live` (`/usr/lib/orez/live.py`): media through MPRIS (python dbus, playerctl fallback), phone through `kdeconnect-cli` + battery over qdbus, switches (night light, Creator Mode, do-not-disturb until 08:00 next day via `plasmanotifyrc [DoNotDisturb] Until`), opt-in weather (wttr.in through curl, cached 30 min) and opt-in wallpaper by time of day.
+- Cards widget: quick switches, Now Playing, Nexus, plus System and Today; polls `orez-live all` every 4 s while music plays, else 12 s.
+- OREZ Island: `IslandDialog.qml` (PlasmaCore.Dialog, OSD type, top centre, no focus) shows, in this order, long heavy GPU work, the playing song, an OREZ update waiting, Creator Mode; hidden when nothing applies; can be switched off from the cards' right-click menu.
+- Ring clock: outer day ring with sun or moon; weather line when switched on. Right-click: new folder, new note, weather, wallpaper by time.
+- `org.orez.note` quick note; `orez-folder note`.
+- Folder cells 62 px with larger icons; dock height 76.
+- Weather and wallpaper-by-time are OFF until the owner switches them on (network use and changing his chosen wallpaper need his choice).
+- Not built: dock icon that grows under the mouse (needs an own dock); render progress from Blender or VideoStudio in the Island (only a GPU-busy guess).
+
+Evidence (container): `orez-live all/home/toggle` run without the desktop services (all report not available, no crash); full-desktop offscreen render of the 3.1 views (`OREZ_3.1_design_render.png`); JS and shell syntax; upgrade simulated over the stand-in base. NOT hardware-tested: MPRIS and KDE Connect calls, DND key, Island dialog placement, cards re-add with tasks carried over.
+
 ## 2026-12-04 orez-experience 3.0.6-1
 
 Hardware evidence after 3.0.5 (owner's crop at 14:41): notices appear bottom right (fixed); icons are in colour on glass tiles (fixed). New problem: the right bar is so wide that it lies on top of the centred dock.

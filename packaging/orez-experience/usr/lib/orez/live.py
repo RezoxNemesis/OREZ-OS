@@ -1,0 +1,250 @@
+#!/usr/bin/env python3
+"""OREZ Live: one small helper that the desktop widgets ask for live facts and simple actions. Prints JSON.
+Runs as the user. No network unless the owner switched weather on.
+
+  orez-live all                 media + phone + toggles + notices for the cards and the Island
+  orez-live home                weather line (if on) and time-of-day wallpaper (if on) for the ring clock
+  orez-live media play|next|prev
+  orez-live toggle night|creator|dnd
+  orez-live phone ring|clip|files
+  orez-live set weather|daywall on|off
+"""
+import json, os, shutil, subprocess, sys, time
+
+HOME = os.path.expanduser('~')
+CONF = os.path.join(os.environ.get('XDG_CONFIG_HOME', os.path.join(HOME, '.config')), 'orez')
+STATE = os.path.join(os.environ.get('XDG_STATE_HOME', os.path.join(HOME, '.local/state')), 'orez')
+for d in (CONF, STATE):
+    os.makedirs(d, exist_ok=True)
+have = lambda c: shutil.which(c) is not None
+
+
+def sh(cmd, t=4):
+    try:
+        return subprocess.run(cmd, capture_output=True, text=True, timeout=t).stdout.strip()
+    except Exception:
+        return ''
+
+
+def opts():
+    try:
+        return json.load(open(os.path.join(CONF, 'live.json')))
+    except Exception:
+        return {'weather': False, 'daywall': False}
+
+
+def cached(name, ttl, make):
+    p = os.path.join(STATE, name)
+    try:
+        if time.time() - os.path.getmtime(p) < ttl:
+            return json.load(open(p))
+    except Exception:
+        pass
+    v = make()
+    try:
+        json.dump(v, open(p, 'w'))
+    except Exception:
+        pass
+    return v
+
+
+# ---------------------------------------------------------------- media (MPRIS)
+def _bus():
+    import dbus
+    return dbus, dbus.SessionBus()
+
+
+def media(action=None):
+    out = {'ok': False, 'title': '', 'artist': '', 'art': '', 'playing': False, 'pos': 0, 'len': 0, 'player': ''}
+    try:
+        dbus, bus = _bus()
+        names = [n for n in bus.list_names() if n.startswith('org.mpris.MediaPlayer2.')]
+        best = None
+        for n in names:
+            try:
+                o = bus.get_object(n, '/org/mpris/MediaPlayer2')
+                props = dbus.Interface(o, 'org.freedesktop.DBus.Properties')
+                st = str(props.Get('org.mpris.MediaPlayer2.Player', 'PlaybackStatus'))
+                md = props.Get('org.mpris.MediaPlayer2.Player', 'Metadata')
+                title = str(md.get('xesam:title', '')) if md else ''
+                rank = (2 if st == 'Playing' else 1 if st == 'Paused' else 0, 1 if title else 0)
+                if rank[0] > 0 and (best is None or rank > best[0]):
+                    best = (rank, n, o, props, st, md)
+            except Exception:
+                continue
+        if best is None:
+            return out
+        _, n, o, props, st, md = best
+        if action in ('play', 'next', 'prev'):
+            pl = dbus.Interface(o, 'org.mpris.MediaPlayer2.Player')
+            {'play': pl.PlayPause, 'next': pl.Next, 'prev': pl.Previous}[action]()
+            time.sleep(0.25)
+            st = str(props.Get('org.mpris.MediaPlayer2.Player', 'PlaybackStatus'))
+            md = props.Get('org.mpris.MediaPlayer2.Player', 'Metadata')
+        art = md.get('xesam:artist', []) if md else []
+        try:
+            pos = int(props.Get('org.mpris.MediaPlayer2.Player', 'Position')) / 1e6
+        except Exception:
+            pos = 0
+        out.update(ok=True, title=str(md.get('xesam:title', '')) or 'Playing', artist=', '.join(str(a) for a in art) if art else '',
+                   art=str(md.get('mpris:artUrl', '')), playing=(st == 'Playing'), pos=pos,
+                   len=int(md.get('mpris:length', 0)) / 1e6 if md else 0, player=n.split('.')[3] if len(n.split('.')) > 3 else '')
+    except Exception:
+        if have('playerctl'):
+            if action in ('play', 'next', 'prev'):
+                sh(['playerctl', {'play': 'play-pause', 'next': 'next', 'prev': 'previous'}[action]])
+            st = sh(['playerctl', 'status'])
+            if st in ('Playing', 'Paused'):
+                out.update(ok=True, title=sh(['playerctl', 'metadata', 'title']) or 'Playing', artist=sh(['playerctl', 'metadata', 'artist']),
+                           art=sh(['playerctl', 'metadata', 'mpris:artUrl']), playing=(st == 'Playing'))
+    return out
+
+
+# ---------------------------------------------------------------- phone (KDE Connect)
+def _phone():
+    d = {'ok': have('kdeconnect-cli'), 'id': '', 'name': '', 'battery': -1, 'charging': False}
+    if not d['ok']:
+        return d
+    for line in sh(['kdeconnect-cli', '-a', '--id-name-only'], 6).splitlines():
+        parts = line.strip().split(' ', 1)
+        if len(parts) == 2 and parts[0]:
+            d['id'], d['name'] = parts[0], parts[1]
+            break
+    if d['id']:
+        for q in ('qdbus6', 'qdbus-qt6', 'qdbus'):
+            if have(q):
+                base = [q, 'org.kde.kdeconnect', '/modules/kdeconnect/devices/%s/battery' % d['id']]
+                try:
+                    d['battery'] = int(sh(base + ['org.kde.kdeconnect.device.battery.charge']))
+                except ValueError:
+                    pass
+                d['charging'] = sh(base + ['org.kde.kdeconnect.device.battery.isCharging']) == 'true'
+                break
+    return d
+
+
+def phone(action=None):
+    d = cached('phone.json', 30, _phone)
+    if action and d.get('id'):
+        if action == 'ring':
+            sh(['kdeconnect-cli', '-d', d['id'], '--ring'], 8)
+        elif action == 'clip':
+            sh(['kdeconnect-cli', '-d', d['id'], '--send-clipboard'], 8)
+        elif action == 'files':
+            subprocess.Popen(['xdg-open', 'kdeconnect://' + d['id']], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+    elif action == 'open' or (action and not d.get('id')):
+        for app in ('kdeconnect-app', 'kdeconnect-settings'):
+            if have(app):
+                subprocess.Popen([app], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+                break
+    return d
+
+
+# ---------------------------------------------------------------- toggles
+def _control():
+    sys.path.insert(0, '/usr/lib/orez')
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import control
+    return control
+
+
+def dnd_get():
+    v = sh(['kreadconfig6', '--file', 'plasmanotifyrc', '--group', 'DoNotDisturb', '--key', 'Until']) if have('kreadconfig6') else ''
+    return bool(v) and v[:19] > time.strftime('%Y-%m-%dT%H:%M:%S')
+
+
+def dnd_set(on):
+    if not have('kwriteconfig6'):
+        return
+    base = ['kwriteconfig6', '--notify', '--file', 'plasmanotifyrc', '--group', 'DoNotDisturb', '--key', 'Until']
+    if on:   # until tomorrow morning, so it can never stay on by accident for days
+        t = time.localtime(time.time() + 86400)
+        sh(base + [time.strftime('%Y-%m-%dT08:00:00', t)])
+    else:
+        sh(base + ['--delete'])
+
+
+def toggles(which=None):
+    try:
+        c = _control()
+    except Exception:
+        return {'night': None, 'creator': None, 'dnd': dnd_get()}
+    if which == 'night':
+        c.night_set(not c.night_get())
+    elif which == 'creator':
+        c.creator_set(not c.creator_get())
+    elif which == 'dnd':
+        dnd_set(not dnd_get())
+    return {'night': c.night_get(), 'creator': c.creator_get(), 'dnd': dnd_get()}
+
+
+# ---------------------------------------------------------------- weather and wallpaper by time of day
+def _weather():
+    if not have('curl'):
+        return {'ok': False}
+    raw = sh(['curl', '-s', '-m', '6', 'https://wttr.in/?format=%t|%C&m'], 8)
+    if '|' not in raw or len(raw) > 60 or '<' in raw:
+        return {'ok': False}
+    t, c = raw.split('|', 1)
+    return {'ok': True, 'text': '%s, %s' % (t.replace('+', '').strip(), c.strip().lower())}
+
+
+DAYWALL = [(5, 8, 'OREZ-Ink-RingDusk'), (8, 12, 'OREZ-Ink-CliffWanderer'), (12, 17, 'OREZ-Ink-VillageDay'),
+           (17, 20, 'OREZ-Ink-GateOfWorlds'), (20, 24, 'OREZ-Ink-MoonTree'), (0, 5, 'OREZ-Ink-MoonRiver')]
+
+
+def daywall():
+    h = time.localtime().tm_hour
+    name = next((n for a, b, n in DAYWALL if a <= h < b), 'OREZ-Ink-MoonTree')
+    mark = os.path.join(STATE, 'daywall.last')
+    try:
+        if open(mark).read().strip() == name:
+            return name
+    except Exception:
+        pass
+    img = '/usr/share/wallpapers/%s/contents/images/1920x1080.jpg' % name
+    if os.path.exists(img) and have('plasma-apply-wallpaperimage'):
+        sh(['plasma-apply-wallpaperimage', img], 10)
+        open(mark, 'w').write(name)
+    return name
+
+
+def notices():
+    for exe in ('orez-today', os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../bin/orez-today')):
+        raw = sh([exe], 12)
+        if raw.startswith('['):
+            try:
+                return json.loads(raw)
+            except Exception:
+                pass
+    return []
+
+
+def main():
+    a = sys.argv[1:] or ['all']
+    if a[0] == 'media':
+        print(json.dumps(media(a[1] if len(a) > 1 else None)))
+    elif a[0] == 'toggle':
+        print(json.dumps(toggles(a[1] if len(a) > 1 else None)))
+    elif a[0] == 'phone':
+        print(json.dumps(phone(a[1] if len(a) > 1 else None)))
+    elif a[0] == 'set' and len(a) > 2 and a[1] in ('weather', 'daywall'):
+        o = opts(); o[a[1]] = (a[2] == 'on'); json.dump(o, open(os.path.join(CONF, 'live.json'), 'w'))
+        if a[1] == 'daywall' and o['daywall']:
+            try: os.remove(os.path.join(STATE, 'daywall.last'))
+            except OSError: pass
+            daywall()
+        print(json.dumps(o))
+    elif a[0] == 'home':
+        o = opts(); out = {'opts': o, 'weather': {'ok': False}}
+        if o.get('weather'):
+            out['weather'] = cached('weather.json', 1800, _weather)
+        if o.get('daywall'):
+            out['wallpaper'] = daywall()
+        print(json.dumps(out))
+    else:
+        print(json.dumps({'media': media(), 'phone': phone(), 'toggles': toggles(), 'notices': cached('notices.json', 120, notices)}))
+
+
+if __name__ == '__main__':
+    main()

@@ -8,6 +8,12 @@ Item {
     property var tasks: []            // [{t: "text", d: false}]
     property var notices: []          // [{t: "text", c: "command"}] real things on this PC that need attention
     signal act(string cmd)
+    property var media: ({})            // from orez-live: {ok, title, artist, art, playing, pos, len}
+    property var phone: ({})            // {ok, id, name, battery, charging}
+    property var toggles: ({})          // {night, creator, dnd}
+    signal mediaAct(string what)
+    signal phoneAct(string what)
+    signal toggleAct(string what)
     signal tasksEdited(var list)
     signal openSystem()
     readonly property real u: Math.max(0.6, width / 360)
@@ -17,10 +23,30 @@ Item {
     function setTasks(l) { v.tasks = l; v.tasksEdited(l); }
 
     Column {
-        anchors.fill: parent; spacing: 16 * v.u
+        anchors.fill: parent; spacing: 12 * v.u
+
+        // quick switches: lit when on
+        Item {
+            width: parent.width; height: 58 * v.u
+            Glass { anchors.right: parent.right; width: 196 * v.u; height: parent.height; radius: height / 2; strength: 0.80 }
+            Row {
+                anchors.right: parent.right; anchors.rightMargin: 14 * v.u; anchors.verticalCenter: parent.verticalCenter; spacing: 14 * v.u
+                Repeater {
+                    model: [{ k: "night", s: "☾", tip: "Night light" }, { k: "creator", s: "⚡", tip: "Creator Mode" }, { k: "dnd", s: "⊘", tip: "Do not disturb" }]
+                    Rectangle {
+                        property bool on: v.toggles[modelData.k] === true
+                        width: 46 * v.u; height: width; radius: width / 2
+                        color: on ? "white" : (qm.containsMouse ? Qt.rgba(1, 1, 1, 0.16) : "transparent"); border.width: 1.5; border.color: Qt.rgba(1, 1, 1, on ? 1 : 0.6)
+                        opacity: v.toggles[modelData.k] === null ? 0.35 : 1
+                        Text { anchors.centerIn: parent; text: modelData.s; color: parent.on ? "black" : "white"; font.pixelSize: 22 * v.u }
+                        MouseArea { id: qm; anchors.fill: parent; hoverEnabled: true; onClicked: v.toggleAct(modelData.k) }
+                    }
+                }
+            }
+        }
 
         Glass {
-            width: parent.width; height: 236 * v.u; radius: 26 * v.u; strength: 0.80; hovered: sm.containsMouse
+            width: parent.width; height: 214 * v.u; radius: 26 * v.u; strength: 0.80; hovered: sm.containsMouse
             MouseArea { id: sm; anchors.fill: parent; hoverEnabled: true; onClicked: v.openSystem() }
             Canvas {
                 id: spark
@@ -41,7 +67,7 @@ Item {
             Text { x: 22 * v.u; y: 16 * v.u; text: "System"; color: "white"; font.pixelSize: 25 * v.u; font.weight: Font.DemiBold }
             Text { anchors.right: parent.right; anchors.rightMargin: 20 * v.u; y: 12 * v.u; text: "›"; color: "white"; font.pixelSize: 26 * v.u }
             Row {
-                anchors.horizontalCenter: parent.horizontalCenter; y: 64 * v.u; spacing: 20 * v.u
+                anchors.horizontalCenter: parent.horizontalCenter; y: 56 * v.u; spacing: 20 * v.u
                 Repeater {
                     model: [{ n: "CPU", p: v.cpu }, { n: "RAM", p: v.ram }, { n: "GPU", p: v.gpu }]
                     Item {
@@ -65,6 +91,65 @@ Item {
                             Text { anchors.horizontalCenter: parent.horizontalCenter; text: modelData.n; color: "white"; font.pixelSize: 16 * v.u }
                             Text { anchors.horizontalCenter: parent.horizontalCenter; text: Math.round(parent.parent.pct) + "%"; color: "white"; font.pixelSize: 20 * v.u; font.weight: Font.Medium }
                         }
+                    }
+                }
+            }
+        }
+
+        Glass {
+            visible: v.media.ok === true
+            width: parent.width; height: 132 * v.u; radius: 26 * v.u; strength: 0.80
+            Text { x: 22 * v.u; y: 12 * v.u; text: "Now Playing"; color: "white"; font.pixelSize: 19 * v.u; font.weight: Font.DemiBold }
+            Rectangle {
+                id: cover; x: 22 * v.u; y: 46 * v.u; width: 70 * v.u; height: width; radius: 10 * v.u; color: Qt.rgba(1, 1, 1, 0.10); border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.4); clip: true
+                Text { anchors.centerIn: parent; text: "♪"; color: "white"; font.pixelSize: 30 * v.u; visible: art.status !== Image.Ready }
+                Image { id: art; anchors.fill: parent; anchors.margins: 1; source: v.media.art || ""; fillMode: Image.PreserveAspectCrop; asynchronous: true; visible: status === Image.Ready }
+            }
+            Text { anchors.left: cover.right; anchors.leftMargin: 16 * v.u; anchors.right: parent.right; anchors.rightMargin: 18 * v.u; y: 44 * v.u; elide: Text.ElideRight; text: v.media.title || ""; color: "white"; font.pixelSize: 17 * v.u }
+            Rectangle {
+                id: track; anchors.left: cover.right; anchors.leftMargin: 16 * v.u; anchors.right: parent.right; anchors.rightMargin: 20 * v.u; y: 74 * v.u; height: Math.max(2, 3 * v.u); radius: 2; color: Qt.rgba(1, 1, 1, 0.3)
+                Rectangle { height: parent.height; radius: 2; color: "white"; width: parent.width * ((v.media.len || 0) > 0 ? Math.max(0, Math.min(1, (v.media.pos || 0) / v.media.len)) : 0) }
+            }
+            Row {
+                anchors.horizontalCenter: track.horizontalCenter; y: 86 * v.u; spacing: 22 * v.u
+                Repeater {
+                    model: [{ a: "prev", s: "⏮" }, { a: "play", s: v.media.playing ? "⏸" : "▶" }, { a: "next", s: "⏭" }]
+                    Rectangle {
+                        width: 36 * v.u; height: width; radius: width / 2; color: pm.containsMouse ? Qt.rgba(1, 1, 1, 0.2) : "transparent"; border.width: 1.2; border.color: Qt.rgba(1, 1, 1, 0.7)
+                        Text { anchors.centerIn: parent; text: modelData.s; color: "white"; font.pixelSize: 15 * v.u }
+                        MouseArea { id: pm; anchors.fill: parent; hoverEnabled: true; onClicked: v.mediaAct(modelData.a) }
+                    }
+                }
+            }
+        }
+
+        Glass {
+            id: ncard
+            property bool linked: !!v.phone.id
+            visible: v.phone.ok === true
+            width: parent.width; height: (linked ? 168 : 86) * v.u; radius: 26 * v.u; strength: 0.80; hovered: !linked && nm.containsMouse
+            MouseArea { id: nm; anchors.fill: parent; hoverEnabled: true; enabled: !ncard.linked; onClicked: v.phoneAct("open") }
+            Text { x: 22 * v.u; y: 12 * v.u; text: "Nexus"; color: "white"; font.pixelSize: 19 * v.u; font.weight: Font.DemiBold }
+            Text { x: 22 * v.u; y: 44 * v.u; width: parent.width - (ncard.linked ? 130 : 44) * v.u; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight
+                text: ncard.linked ? (v.phone.name + "\nconnected" + (v.phone.charging ? ", charging" : "")) : "No phone linked. Click to open KDE Connect."; color: "white"; font.pixelSize: 15 * v.u }
+            Canvas {
+                id: bat; visible: ncard.linked && v.phone.battery >= 0
+                anchors.right: parent.right; anchors.rightMargin: 20 * v.u; y: 14 * v.u; width: 76 * v.u; height: width
+                property real f: Math.max(0, v.phone.battery || 0) / 100
+                onFChanged: requestPaint(); onVisibleChanged: requestPaint()
+                onPaint: { var c = getContext("2d"); c.reset(); var r = width / 2 - 5 * v.u, cx = width / 2, cy = height / 2;
+                    c.lineWidth = 2.5 * v.u; c.strokeStyle = "rgba(255,255,255,0.4)"; c.beginPath(); c.arc(cx, cy, r, 0, Math.PI * 2); c.stroke();
+                    c.lineWidth = 6 * v.u; c.lineCap = "round"; c.strokeStyle = f < 0.2 ? "#ff6b6b" : "#ffffff"; c.beginPath(); c.arc(cx, cy, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * f); c.stroke(); }
+                Text { anchors.centerIn: parent; text: (v.phone.battery || 0) + "%"; color: "white"; font.pixelSize: 17 * v.u; font.weight: Font.Medium }
+            }
+            Row {
+                visible: ncard.linked; anchors.horizontalCenter: parent.horizontalCenter; y: 104 * v.u; spacing: 12 * v.u
+                Repeater {
+                    model: [{ a: "files", n: "Files" }, { a: "clip", n: "Clipboard" }, { a: "ring", n: "Ring phone" }]
+                    Rectangle {
+                        width: 104 * v.u; height: 46 * v.u; radius: 14 * v.u; color: fm.containsMouse ? Qt.rgba(1, 1, 1, 0.2) : Qt.rgba(1, 1, 1, 0.06); border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.5)
+                        Text { anchors.centerIn: parent; text: modelData.n; color: "white"; font.pixelSize: 14 * v.u }
+                        MouseArea { id: fm; anchors.fill: parent; hoverEnabled: true; onClicked: v.phoneAct(modelData.a) }
                     }
                 }
             }

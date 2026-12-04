@@ -8,7 +8,7 @@ Item {
     property string shape: "square"          // square | rectangle | circle | free
     property var apps: []                     // [{name, icon, id}]
     property Component iconDelegate           // gets: iconName
-    property real cell: 54
+    property real cell: 62
     property real pad: 14
     signal launch(string id)
     signal open()
@@ -85,9 +85,9 @@ Item {
                 Glass { visible: modelData.big; anchors.fill: parent; anchors.margins: 5; radius: 20; strength: 0.5; hovered: m.containsMouse }
                 Loader {
                     visible: modelData.app !== null
-                    width: modelData.big ? parent.width * 0.44 : parent.width * 0.78; height: width
+                    width: modelData.big ? parent.width * 0.50 : parent.width * 0.88; height: width
                     anchors.horizontalCenter: parent.horizontalCenter
-                    y: modelData.big ? parent.height * 0.16 : (parent.height - height) / 2
+                    y: modelData.big ? parent.height * 0.13 : (parent.height - height) / 2
                     sourceComponent: v.iconDelegate
                     onLoaded: if (modelData.app) item.iconName = modelData.app.icon
                 }

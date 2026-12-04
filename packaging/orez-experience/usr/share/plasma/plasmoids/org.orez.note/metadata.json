@@ -1,0 +1,14 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [ { "Name": "OREZ OS" } ],
+        "Category": "Miscellaneous",
+        "Description": "A glass sticky note for the desktop",
+        "Icon": "orez-control",
+        "Id": "org.orez.note",
+        "License": "MIT",
+        "Name": "OREZ Quick Note",
+        "Version": "3.0"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

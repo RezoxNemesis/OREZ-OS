@@ -5,33 +5,36 @@
 set -u
 cfg="${XDG_CONFIG_HOME:-$HOME/.config}/orez"; mkdir -p "$cfg"
 mark="$cfg/experience-3.0-final.done"; laymark="$cfg/glass-layout-2.done"
-fixmark="$cfg/glass-fixes-3.0.6.done"
+fixmark="$cfg/glass-fixes-3.1.0.done"
 qd=""; for q in qdbus6 qdbus-qt6 qdbus; do command -v "$q" >/dev/null 2>&1 && { qd="$q"; break; }; done
 fixes() {   # corrections found on the first hardware test; safe to repeat
   [ -n "$qd" ] || return 0
   mh=true; [ -e "$cfg/glass-fixes-3.0.4.done" ] && mh=false     # the ring clock is moved off the icons only once
-  fr="$("$qd" org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "var MOVE_HOME = $mh;
+  rc=false; [ ! -e "$cfg/glass-cards-3.1.done" ] && [ "${fresh:-0}" != 1 ] && rc=true   # taller cards column, once, on an existing layout
+  echo done > "$cfg/glass-cards-3.1.done"
+  fr="$("$qd" org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "var MOVE_HOME = $mh; var RESIZE_CARDS = $rc;
 $(cat /usr/share/orez/glass-fix.js)" 2>&1 | tr '\n' ' ')"
   [ -e "$cfg/glass-fixes-3.0.4.done" ] || echo moved > "$cfg/glass-fixes-3.0.4.done"
   # notices appear bottom-right; "close to the bell" put them half off the screen beside the small left bar
   command -v kwriteconfig6 >/dev/null 2>&1 && kwriteconfig6 --notify --file plasmanotifyrc --group Notifications --key PopupPosition BottomRight
-  fi="$(orez-icons --apply color 2>&1 | tail -1)"
+  if [ -e "$cfg/icons-colour.done" ]; then fi="$(orez-icons --apply 2>&1 | tail -1)"; else fi="$(orez-icons --apply color 2>&1 | tail -1)"; echo done > "$cfg/icons-colour.done"; fi   # your Icon Studio choice is kept after the first time
   echo "$(date '+%F %T') $fr icons=$fi" > "$fixmark"
 }
 if [ -e "$mark" ] && [ "${1:-}" != "--again" ]; then
   if grep -q '^done' "$mark" 2>/dev/null && [ ! -e "$fixmark" ]; then
     sleep 12; orez-dock save >/dev/null 2>&1; fixes
-    report="$(orez-doctor 2>/dev/null)"; printf '\n===== fixes 3.0.6 =====\n%s\n' "$(cat "$fixmark" 2>/dev/null)" >> "$report" 2>/dev/null
-    command -v kdialog >/dev/null 2>&1 && kdialog --title "OREZ 3.0.6" --passivepopup "Fixes applied: the right bar is narrower and no longer sits on top of the dock." 10
+    report="$(orez-doctor 2>/dev/null)"; printf '\n===== update 3.1.0 =====\n%s\n' "$(cat "$fixmark" 2>/dev/null)" >> "$report" 2>/dev/null
+    command -v kdialog >/dev/null 2>&1 && kdialog --title "OREZ 3.1" --passivepopup "OREZ 3.1 is on: Island, Now Playing, Nexus, quick switches, day ring, bigger dock. Right-click the ring clock for notes, weather and wallpaper by time." 14
   fi
   exit 0
 fi
 [ "${1:-}" = "--again" ] || sleep 12
 command -v kdialog >/dev/null 2>&1 || exit 0
 orez-dock save >/dev/null 2>&1      # a copy of the bar as it is now, before anything changes
-kdialog --title "OREZ 3.0 Glass" --yesno "OREZ 3.0 Glass is installed.\n\n• Black-and-white glass look for bars, menus and windows\n• Three floating bars at the bottom that slide away under full-screen windows. Your pinned apps stay in the middle one\n• Wi-Fi, Bluetooth and volume open as round glass bubbles\n• Ring clock with a greeting by time of day\n• Glass folders you add yourself and can stretch, plus System and Today cards\n• Every app on a glass tile in its own colours (Icon Studio can change or undo it)\n• 12 ink wallpapers, Float video windows, Update Centre, Dock Keeper\n\nApply the Glass look now?\n(A copy of your current bar was just saved. Control Centre → Restore my bar puts it back.)" || { echo declined > "$mark"; exit 0; }
-res="skipped"
+kdialog --title "OREZ 3.0 Glass" --yesno "OREZ 3.0 Glass is installed.\n\n• Black-and-white glass look for bars, menus and windows\n• Three floating bars at the bottom that slide away under full-screen windows. Your pinned apps stay in the middle one\n• Wi-Fi, Bluetooth and volume open as round glass bubbles\n• Ring clock with a greeting by time of day\n• Glass folders and quick notes you add yourself; System, Now Playing, Nexus and Today cards; OREZ Island\n• Every app on a glass tile in its own colours (Icon Studio can change or undo it)\n• 12 ink wallpapers, Float video windows, Update Centre, Dock Keeper\n\nApply the Glass look now?\n(A copy of your current bar was just saved. Control Centre → Restore my bar puts it back.)" || { echo declined > "$mark"; exit 0; }
+res="skipped"; fresh=0
 if [ ! -e "$laymark" ] && [ -n "$qd" ]; then
+  fresh=1
   res="$("$qd" org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "$(cat /usr/share/orez/glass-layout.js)" 2>&1 | tr '\n' ' ')"
   echo "$(date '+%F %T') $res" > "$laymark"
 fi

@@ -10,6 +10,7 @@ for (var i = 0; i < ps.length; i++) {
     var p = ps[i];
     if (!(has(p, "org.orez.bubble") || has(p, "org.orez.quick") || has(p, "org.kde.plasma.icontasks") || has(p, "org.kde.plasma.taskmanager"))) { continue; }
     set(p, "floating", true); set(p, "hiding", "dodgewindows"); set(p, "opacity", "translucent"); bars++;
+    if (has(p, "org.kde.plasma.icontasks") || has(p, "org.kde.plasma.taskmanager")) { set(p, "height", 76); }   // bigger dock icons
     var ws = p.widgets();
     for (var j = 0; j < ws.length; j++) {
         var w = ws[j];
@@ -37,6 +38,17 @@ var ds = desktops();
 for (var d = 0; d < ds.length; d++) {
     var g = { x: 0, y: 0, width: 1920, height: 1080 };
     try { g = screenGeometry(ds[d].screen); } catch (e) { }
+    if (typeof RESIZE_CARDS !== "undefined" && RESIZE_CARDS) {   // 3.1: the cards column is taller (switches, Now Playing, Nexus); tasks are carried over
+        var oc = ds[d].widgets("org.orez.cards"), tasks = "[]";
+        for (var c = 0; c < oc.length; c++) {
+            try { oc[c].currentConfigGroup = ["General"]; var tv = oc[c].readConfig("tasks", "[]"); if (tv && String(tv).length > 2) { tasks = String(tv); } } catch (e) { }
+            try { oc[c].remove(); } catch (e) { log.push("cards-rm-fail"); }
+        }
+        try {
+            var nc = ds[d].addWidget("org.orez.cards", Math.round(g.width * 0.775), Math.round(g.height * 0.03), Math.round(g.width * 0.21), Math.round(g.height * 0.88));
+            nc.currentConfigGroup = ["General"]; nc.writeConfig("tasks", tasks); nc.reloadConfig(); log.push("cards=resized");
+        } catch (e) { log.push("cards-fail:" + e); }
+    }
     if (typeof MOVE_HOME === "undefined" || !MOVE_HOME) { break; }
     var old = ds[d].widgets("org.orez.home");
     for (var k = 0; k < old.length; k++) { try { old[k].remove(); } catch (e) { log.push("home-rm-fail"); } }

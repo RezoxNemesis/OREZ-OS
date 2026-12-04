@@ -56,7 +56,7 @@ for (var d = 0; d < ds.length; d++) {
     var W = g.width, H = g.height, x0 = Math.round(W * 0.03);
     function add(type, x, y, w, h) { try { return ds[d].addWidget(type, x, y, w, h); } catch (e) { try { return ds[d].addWidget(type); } catch (e2) { log.push(type + "-fail"); return null; } } }
     if (!have["org.orez.home"]) { if (add("org.orez.home", Math.round(W * 0.205), Math.round(H * 0.05), Math.round(W * 0.37), Math.round(H * 0.31))) { log.push("home=added"); } }
-    if (!have["org.orez.cards"]) { if (add("org.orez.cards", Math.round(W * 0.78), Math.round(H * 0.04), Math.round(W * 0.20), Math.round(H * 0.60))) { log.push("cards=added"); } }
+    if (!have["org.orez.cards"]) { if (add("org.orez.cards", Math.round(W * 0.775), Math.round(H * 0.03), Math.round(W * 0.21), Math.round(H * 0.88))) { log.push("cards=added"); } }
     // Glass folders are not placed here: the owner adds them himself (right-click the ring clock or a card → New glass folder).
     break;   // the first screen only
 }
