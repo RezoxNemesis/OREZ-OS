@@ -5,7 +5,7 @@
 set -u
 cfg="${XDG_CONFIG_HOME:-$HOME/.config}/orez"; mkdir -p "$cfg"
 mark="$cfg/experience-3.0-final.done"; laymark="$cfg/glass-layout-2.done"
-fixmark="$cfg/glass-fixes-3.0.5.done"
+fixmark="$cfg/glass-fixes-3.0.6.done"
 qd=""; for q in qdbus6 qdbus-qt6 qdbus; do command -v "$q" >/dev/null 2>&1 && { qd="$q"; break; }; done
 fixes() {   # corrections found on the first hardware test; safe to repeat
   [ -n "$qd" ] || return 0
@@ -21,8 +21,8 @@ $(cat /usr/share/orez/glass-fix.js)" 2>&1 | tr '\n' ' ')"
 if [ -e "$mark" ] && [ "${1:-}" != "--again" ]; then
   if grep -q '^done' "$mark" 2>/dev/null && [ ! -e "$fixmark" ]; then
     sleep 12; orez-dock save >/dev/null 2>&1; fixes
-    report="$(orez-doctor 2>/dev/null)"; printf '\n===== fixes 3.0.5 =====\n%s\n' "$(cat "$fixmark" 2>/dev/null)" >> "$report" 2>/dev/null
-    command -v kdialog >/dev/null 2>&1 && kdialog --title "OREZ 3.0.5" --passivepopup "Fixes applied: notices now appear at the bottom right, old Wi-Fi and volume icons go behind the arrow." 10
+    report="$(orez-doctor 2>/dev/null)"; printf '\n===== fixes 3.0.6 =====\n%s\n' "$(cat "$fixmark" 2>/dev/null)" >> "$report" 2>/dev/null
+    command -v kdialog >/dev/null 2>&1 && kdialog --title "OREZ 3.0.6" --passivepopup "Fixes applied: the right bar is narrower and no longer sits on top of the dock." 10
   fi
   exit 0
 fi

@@ -23,12 +23,12 @@ for (var i = 0; i < ps.length; i++) {
                 var target = inner ? inner : w;
                 target.currentConfigGroup = ["General"];
                 target.writeConfig("hiddenItems", hide);
-                target.writeConfig("scaleIconsToFit", true);
+                target.writeConfig("scaleIconsToFit", false);   // small icons in two rows keep the right bar narrow
                 target.reloadConfig();
                 log.push(inner ? "tray=ok-inner" : "tray=ok-own");
             } catch (e) { log.push("tray-fail:" + e); }
         } else if (w.type == "org.kde.plasma.digitalclock") {
-            try { w.currentConfigGroup = ["Appearance"]; w.writeConfig("showDate", false); w.reloadConfig(); log.push("clock=ok"); } catch (e) { log.push("clock-fail"); }
+            try { w.currentConfigGroup = ["Appearance"]; w.writeConfig("showDate", false); w.writeConfig("autoFontAndSize", false); w.writeConfig("fontSize", 13); w.reloadConfig(); log.push("clock=ok"); } catch (e) { log.push("clock-fail"); }
         }
     }
 }

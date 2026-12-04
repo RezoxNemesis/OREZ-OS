@@ -110,12 +110,26 @@ def main():
     s = Sampler(); panel = Panel(s)
     if '--snapshot' in sys.argv:
         time.sleep(0.4); panel.rows = s.sample(); panel.resize(400, 62 + 46 * len(panel.rows)); panel.grab().save(sys.argv[sys.argv.index('--snapshot') + 1]); return 0
+    # one Pulse only: a second start just asks the running one to show its window, then leaves
+    from PySide6.QtNetwork import QLocalServer, QLocalSocket
+    name = 'orez-pulse-' + str(os.getuid())
+    sock = QLocalSocket(); sock.connectToServer(name)
+    if sock.waitForConnected(300):
+        sock.write(b'show' if '--show' in sys.argv else b'ping'); sock.flush(); sock.waitForBytesWritten(300); sock.disconnectFromServer(); return 0
+    QLocalServer.removeServer(name); server = QLocalServer(); server.listen(name)
     tray = QSystemTrayIcon(tray_icon()); tray.setToolTip('OREZ Pulse: click for live system status')
     menu = QMenu(); a_open = QAction('Show status'); a_auto = QAction('Start with OREZ'); a_auto.setCheckable(True); a_auto.setChecked(os.path.exists(AUTOSTART)); a_quit = QAction('Quit OREZ Pulse')
     toggle = lambda *_: (panel.hide() if panel.isVisible() else (panel.show(), panel.raise_(), panel.activateWindow()))
     a_open.triggered.connect(toggle); a_auto.toggled.connect(set_autostart); a_quit.triggered.connect(app.quit)
     for a in (a_open, a_auto, a_quit): menu.addAction(a)
     tray.setContextMenu(menu); tray.activated.connect(lambda r: toggle() if r == QSystemTrayIcon.Trigger else None); tray.show()
+    def incoming():
+        c = server.nextPendingConnection()
+        if c is None: return
+        c.waitForReadyRead(300)
+        if bytes(c.readAll()).startswith(b'show') and not panel.isVisible(): toggle()
+        c.disconnectFromServer()
+    server.newConnection.connect(incoming)
     if '--show' in sys.argv: toggle()
     return app.exec()
 

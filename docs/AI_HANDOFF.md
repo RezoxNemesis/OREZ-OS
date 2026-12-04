@@ -1,3 +1,11 @@
+## 2026-12-04 orez-experience 3.0.6-1
+
+Hardware evidence after 3.0.5 (owner's crop at 14:41): notices appear bottom right (fixed); icons are in colour on glass tiles (fixed). New problem: the right bar is so wide that it lies on top of the centred dock.
+- Causes seen in the picture: tray icons enlarged (`scaleIconsToFit=true`, my own change in 3.0.4), two OREZ Pulse tray icons (each click on the System card started another `orez-pulse --show`), large clock text.
+- Fixes: `scaleIconsToFit=false`; clock `autoFontAndSize=false`, `fontSize=13`; Pulse is single-instance (QLocalServer; a second start asks the first to show).
+- Still open: first dock launcher shows a blank page (launcher `orez-settings.desktop`; not yet understood). Strip under a maximised XWayland window after the bars switched to dodge mode: owner asked to re-check after re-login.
+Status: built, upgrade simulated in a container; not hardware-tested.
+
 ## 2026-12-04 orez-experience 3.0.5-1
 
 Hardware evidence after 3.0.4 (report 14:34, owner's crop at 14:38): `fixes: tray-fail:TypeError … clock=ok bars=3 home=moved icons=made=206`; the bars now float with pill corners. New problem: notification popups are cut off at the left screen edge (popup position "close to widget", and the bell now lives in the small left bar).
