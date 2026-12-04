@@ -2,7 +2,7 @@
 Type=Application
 Name=OREZ Update Centre
 Comment=Install the newest OREZ update with one click
-Exec=orez-update
-Icon=orez-update
+Exec=orez-install-update
+Icon=orez-install-update
 Terminal=false
 Categories=System;Settings;

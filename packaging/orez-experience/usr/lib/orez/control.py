@@ -64,7 +64,7 @@ def vol_get():
 def vol_set(v): run(['wpctl', 'set-volume', '-l', '1.0', '@DEFAULT_AUDIO_SINK@', f'{v}%'])
 
 TOGGLES = [('Wi-Fi', wifi_get, wifi_set), ('Bluetooth', bt_get, bt_set), ('Night light', night_get, night_set), ('Creator Mode', creator_get, creator_set), ('Glass look', look_get, look_set)]
-ACTIONS = [('Screenshot', ['orez-screenshot', 'full']), ('System status', ['orez-pulse', '--show']), ('Float video\nfrom a copied YouTube link', ['orez-float']), ('Claude side by side\n2 chat windows', ['orez-claude', '2']), ('Scene: Create\nBlender + VideoStudio', ['orez-scene', 'create']), ('Scene: Story\nBrave + Claude', ['orez-scene', 'story']), ('Scene: Play\nSteam', ['orez-scene', 'play']), ('New glass folder\non the desktop', ['orez-folder', 'new']), ('Icon Studio', ['orez-icons']), ('Restore my bar', ['orez-dock', 'restore']), ('Check for update', ['orez-update']), ('Rescue', ['orez-rescue']), ('Settings', ['systemsettings'])]
+ACTIONS = [('Screenshot', ['orez-screenshot', 'full']), ('System status', ['orez-pulse', '--show']), ('Float video\nfrom a copied YouTube link', ['orez-float']), ('Claude side by side\n2 chat windows', ['orez-claude', '2']), ('Scene: Create\nBlender + VideoStudio', ['orez-scene', 'create']), ('Scene: Story\nBrave + Claude', ['orez-scene', 'story']), ('Scene: Play\nSteam', ['orez-scene', 'play']), ('New glass folder\non the desktop', ['orez-folder', 'new']), ('Icon Studio', ['orez-icons']), ('Restore my bar', ['orez-dock', 'restore']), ('Check for update', ['orez-install-update']), ('Rescue', ['orez-rescue']), ('Settings', ['systemsettings'])]
 CSS = """
 QWidget#root{background:#0c0c0d;border:1px solid #3a3a3c;border-radius:18px}
 QLabel{color:#f2f2f2} QLabel#sub{color:#8c8c8c;font-size:11px}

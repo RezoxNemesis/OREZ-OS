@@ -46,7 +46,7 @@ echo "qml_plasma5support=$(ls -d /usr/lib/*/qt6/qml/org/kde/plasma/plasma5suppor
 echo "marks: $(cat "$HOME/.config/orez/experience-3.0-final.done" 2>/dev/null) | layout: $(cat "$HOME/.config/orez/glass-layout-2.done" 2>/dev/null)"
 echo "panels: $(grep -c '^plugin=org.kde.panel' "$HOME/.config/plasma-org.kde.plasma.desktop-appletsrc" 2>/dev/null)"
 echo "status: $(orez-status all 2>/dev/null | cut -c1-300)"
-echo "update: $(orez-update --check 2>/dev/null)"
+echo "update: $(orez-install-update --check 2>/dev/null)"
 sec "dock keeper (bar history)"; tail -8 "$HOME/.config/orez/dock-backups/history.log" 2>/dev/null | cut -c1-500
 sec "plasmashell errors about OREZ widgets"; journalctl --user -b -q --no-pager 2>/dev/null | grep -i "orez" | grep -i "qml\|error\|fail" | tail -15 | cut -c1-300
 sec "rescue log"; tail -5 "${XDG_STATE_HOME:-$HOME/.local/state}/orez/rescue.log" 2>/dev/null

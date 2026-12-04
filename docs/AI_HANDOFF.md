@@ -1,3 +1,12 @@
+## 2026-12-04 install failure fixed: orez-experience 3.0.3-1
+
+- Symptom on the owner's PC: Discover "Package failed to install" for 3.0.1 and 3.0.2.
+- Root cause: the installed `orez-shell 0.2.0-1` was built from branch `build/update-1`, not from `main` (0.1.0-4). That base already owns `/usr/bin/orez-update`, `/usr/share/applications/orez-update.desktop` and `/usr/share/icons/hicolor/scalable/apps/orez-update.svg`; dpkg refuses to overwrite files of another package.
+- Fix: this package's Update Centre is now `orez-install-update` (binary, launcher, icon). No file of this package exists in the `build/update-1` overlay any more.
+- Evidence (container): with a stand-in `orez-shell 0.2.0-1` holding those three files plus 2.0.1 installed, 3.0.2 fails with "trying to overwrite '/usr/bin/orez-update'", 3.0.3 installs.
+- RULE for later sessions: check new file names against the overlay of `build/update-1` (the base that is really installed), and note that the base already has its own `orez-update` tool (see `docs/UPDATES_AND_GUARD.md` on that branch) which this package does not replace.
+- Also learned: writing a file to the PC right after creating it in the workspace can deliver the previous copy; confirm the size with a directory listing after every delivery.
+
 ## 2026-12-04 (later) OREZ 3.0 Glass final: orez-experience 3.0.1-1
 
 Owner decisions after seeing reference pictures made in ChatGPT (kept on the PC in `Videos/VideoStudio/Claude outputs/OREZ/OREZ_3.0_*reference.jpg`; the build must match their standard):

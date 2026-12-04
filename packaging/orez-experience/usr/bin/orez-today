@@ -12,8 +12,8 @@ try:
     if u.free / u.total < 0.10 or free < 20: items.append({'t': 'Disk nearly full: %d GB free' % free, 'c': 'orez-open name:Filelight'})
 except Exception: pass
 # 2. a newer OREZ update file is waiting
-c = sh(['orez-update', '--check'])
-if 'file=' in c and not c.endswith('file=none'): items.append({'t': 'OREZ update ready to install', 'c': 'orez-update'})
+c = sh(['orez-install-update', '--check'])
+if 'file=' in c and not c.endswith('file=none'): items.append({'t': 'OREZ update ready to install', 'c': 'orez-install-update'})
 # 3. system updates downloaded by Discover / apt
 try:
     ac = '/usr/lib/update-notifier/apt-check'
