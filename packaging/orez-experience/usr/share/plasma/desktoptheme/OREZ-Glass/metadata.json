@@ -1,0 +1,11 @@
+{
+    "KPlugin": {
+        "Authors": [ { "Name": "OREZ OS" } ],
+        "Description": "Black-and-white glass panels and popups for OREZ OS",
+        "Id": "OREZ-Glass",
+        "License": "MIT",
+        "Name": "OREZ Glass",
+        "Version": "3.0"
+    },
+    "X-Plasma-API": "5.0"
+}

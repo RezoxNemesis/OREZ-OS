@@ -1,0 +1,32 @@
+#!/bin/bash
+# OREZ Dock Keeper: keeps dated copies of your bar and desktop layout so a reset can be undone.
+#   orez-dock save [--quiet]   keep a copy if the layout changed (runs once at each login)
+#   orez-dock restore          choose a copy and put it back
+#   orez-dock list
+set -u
+cfg="${XDG_CONFIG_HOME:-$HOME/.config}"; src="$cfg/plasma-org.kde.plasma.desktop-appletsrc"; keep="$cfg/orez/dock-backups"; mkdir -p "$keep"
+pinned(){ grep -m1 '^launchers=' "$1" 2>/dev/null | tr ',' '\n' | grep -c . ; }
+case "${1:-save}" in
+  save)
+    [ "${2:-}" = "--quiet" ] && sleep 25
+    [ -s "$src" ] || exit 0
+    last="$(ls -1t "$keep"/*.appletsrc 2>/dev/null | head -1)"
+    if [ -n "$last" ] && cmp -s "$src" "$last"; then exit 0; fi
+    stamp="$(date +%Y-%m-%d_%H-%M-%S)"; cp -p "$src" "$keep/$stamp.appletsrc"
+    echo "$stamp pinned=$(pinned "$src") launchers=$(grep -m1 '^launchers=' "$src" | cut -c1-400)" >> "$keep/history.log"
+    ls -1t "$keep"/*.appletsrc 2>/dev/null | tail -n +15 | while read -r old; do rm -f -- "$old"; done
+    [ "${2:-}" = "--quiet" ] || echo "saved $stamp";;
+  list) ls -1t "$keep"/*.appletsrc 2>/dev/null | while read -r f; do echo "$(basename "$f" .appletsrc)  pinned apps: $(pinned "$f")"; done;;
+  restore)
+    args=(); while read -r f; do [ -n "$f" ] || continue; b="$(basename "$f" .appletsrc)"; args+=("$f" "${b/_/  }   ·   $(pinned "$f") pinned apps"); done < <(ls -1t "$keep"/*.appletsrc 2>/dev/null)
+    [ "${#args[@]}" -gt 0 ] || { kdialog --title "OREZ Dock Keeper" --msgbox "No saved copies yet. One is kept at every login."; exit 0; }
+    pick="$(kdialog --title "OREZ Dock Keeper" --menu "Put back the bar and desktop as they were at:" "${args[@]}")" || exit 0
+    [ -f "$pick" ] || exit 1
+    cp -p "$src" "$keep/before-restore_$(date +%H-%M-%S).appletsrc.bak" 2>/dev/null
+    if systemctl --user is-active --quiet plasma-plasmashell.service 2>/dev/null; then
+      systemctl --user stop plasma-plasmashell.service; sleep 1; cp -p "$pick" "$src"; systemctl --user start plasma-plasmashell.service
+    else
+      kquitapp6 plasmashell >/dev/null 2>&1; sleep 2; cp -p "$pick" "$src"; (kstart plasmashell >/dev/null 2>&1 || plasmashell >/dev/null 2>&1 &)
+    fi;;
+  *) echo "usage: orez-dock save|restore|list" >&2; exit 2;;
+esac

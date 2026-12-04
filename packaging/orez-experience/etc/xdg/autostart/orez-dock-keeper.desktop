@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=OREZ Dock Keeper (can be disabled)
+Comment=Keeps a dated copy of your bar layout at login if it changed. No network, no administrator access.
+Exec=/usr/bin/orez-dock save --quiet
+OnlyShowIn=KDE;
+Terminal=false
+NoDisplay=false

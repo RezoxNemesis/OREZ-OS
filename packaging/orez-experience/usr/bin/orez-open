@@ -1,0 +1,15 @@
+#!/bin/bash
+# Opens an app: a .desktop file path, or name:<start of the app's name>. Used by the Home widget and the top-bar tabs.
+set -u
+t="${1:-}"; [ -n "$t" ] || exit 2
+if [[ "$t" == name:* ]]; then
+  want="${t#name:}"; want="${want,,}"; t=""
+  for d in "$HOME/.local/share/applications" "$HOME/Desktop" /usr/local/share/applications /usr/share/applications /var/lib/snapd/desktop/applications /var/lib/flatpak/exports/share/applications "$HOME/.local/share/flatpak/exports/share/applications"; do
+    [ -d "$d" ] || continue
+    for f in "$d"/*.desktop; do [ -e "$f" ] || continue; n="$(grep -m1 '^Name=' "$f" | cut -d= -f2-)"; n="${n,,}"; if [[ "$n" == "$want"* ]]; then t="$f"; break 2; fi; done
+  done
+  [ -n "$t" ] || { command -v notify-send >/dev/null 2>&1 && notify-send -a "OREZ" -i orez-control "Not found" "No app called ${1#name:} is installed."; exit 1; }
+fi
+[ -f "$t" ] || exit 1
+[ "${OREZ_DRY:-}" = 1 ] && { echo "would open $t"; exit 0; }
+if command -v kioclient >/dev/null 2>&1; then exec kioclient exec "$t"; elif command -v gio >/dev/null 2>&1; then exec gio launch "$t"; fi

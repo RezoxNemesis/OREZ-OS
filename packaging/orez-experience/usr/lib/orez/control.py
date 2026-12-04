@@ -44,32 +44,37 @@ def creator_set(on):
         if have('powerprofilesctl'): run(['powerprofilesctl', 'set', 'balanced'])
         if have('balooctl6'): run(['balooctl6', 'resume'])
 def look_get():
-    if not have('plasma-apply-colorscheme'): return None
-    cur = out(['kreadconfig6', '--file', 'kdeglobals', '--group', 'General', '--key', 'ColorScheme']) if have('kreadconfig6') else ''
-    return cur in ('OREZInk', 'BreezeDark')
+    if not have('plasma-apply-colorscheme') or not have('kreadconfig6'): return None
+    return out(['kreadconfig6', '--file', 'kdeglobals', '--group', 'General', '--key', 'ColorScheme']) == 'OREZMono'
 def look_set(on):
+    """Glass look on: mono colours, glass panels, glass icons. Off: the classic dark look and the icons used before."""
     schemes = out(['plasma-apply-colorscheme', '--list-schemes'])
-    dark = 'OREZInk' if 'OREZInk' in schemes else 'BreezeDark'; light = 'OREZPaper' if 'OREZPaper' in schemes else 'BreezeLight'
-    run(['plasma-apply-colorscheme', dark if on else light])
-    if have('plasma-apply-desktoptheme'): run(['plasma-apply-desktoptheme', 'breeze-dark' if on else 'breeze-light'])
+    if on:
+        run(['plasma-apply-colorscheme', 'OREZMono' if 'OREZMono' in schemes else 'BreezeDark'])
+        if have('plasma-apply-desktoptheme'): run(['plasma-apply-desktoptheme', 'OREZ-Glass' if os.path.isdir('/usr/share/plasma/desktoptheme/OREZ-Glass') else 'breeze-dark'])
+        if have('orez-icons'): spawn(['orez-icons', '--apply'])
+    else:
+        run(['plasma-apply-colorscheme', 'OREZInk' if 'OREZInk' in schemes else 'BreezeDark'])
+        if have('plasma-apply-desktoptheme'): run(['plasma-apply-desktoptheme', 'breeze-dark'])
+        if have('orez-icons'): spawn(['orez-icons', '--classic'])
 def vol_get():
     s = out(['wpctl', 'get-volume', '@DEFAULT_AUDIO_SINK@']) if have('wpctl') else ''
     try: return int(float(s.split()[1]) * 100)
     except Exception: return None
 def vol_set(v): run(['wpctl', 'set-volume', '-l', '1.0', '@DEFAULT_AUDIO_SINK@', f'{v}%'])
 
-TOGGLES = [('Wi-Fi', wifi_get, wifi_set), ('Bluetooth', bt_get, bt_set), ('Night light', night_get, night_set), ('Creator Mode', creator_get, creator_set), ('Dark look', look_get, look_set)]
-ACTIONS = [('Screenshot', ['orez-screenshot', 'full']), ('System status', ['orez-pulse', '--show']), ('Scene: Create\nBlender + VideoStudio', ['orez-scene', 'create']), ('Scene: Story\nBrave + Claude', ['orez-scene', 'story']), ('Scene: Play\nSteam', ['orez-scene', 'play']), ('Icons and themes', ['systemsettings', 'kcm_icons']), ('Rescue', ['orez-rescue']), ('Settings', ['systemsettings'])]
+TOGGLES = [('Wi-Fi', wifi_get, wifi_set), ('Bluetooth', bt_get, bt_set), ('Night light', night_get, night_set), ('Creator Mode', creator_get, creator_set), ('Glass look', look_get, look_set)]
+ACTIONS = [('Screenshot', ['orez-screenshot', 'full']), ('System status', ['orez-pulse', '--show']), ('Float video\nfrom a copied YouTube link', ['orez-float']), ('Claude side by side\n2 chat windows', ['orez-claude', '2']), ('Scene: Create\nBlender + VideoStudio', ['orez-scene', 'create']), ('Scene: Story\nBrave + Claude', ['orez-scene', 'story']), ('Scene: Play\nSteam', ['orez-scene', 'play']), ('Icon Studio', ['orez-icons']), ('Restore my bar', ['orez-dock', 'restore']), ('Check for update', ['orez-update']), ('Rescue', ['orez-rescue']), ('Settings', ['systemsettings'])]
 CSS = """
-QWidget#root{background:#10141f;border:1px solid #2c3757;border-radius:18px}
-QLabel{color:#e9ecf8} QLabel#sub{color:#7f89a8;font-size:11px}
-QPushButton{background:#1b2236;color:#c9d0e6;border:1px solid #2a3350;border-radius:14px;padding:14px 10px;font-size:13px;text-align:left}
-QPushButton:hover{background:#232c46}
-QPushButton[on="true"]{background:#1f6f52;border-color:#3ddc97;color:#ffffff}
-QPushButton[na="true"]{color:#5c6480}
-QSlider::groove:horizontal{height:8px;background:#232c46;border-radius:4px}
-QSlider::sub-page:horizontal{background:#5aa9ff;border-radius:4px}
-QSlider::handle:horizontal{width:18px;margin:-6px 0;border-radius:9px;background:#e9ecf8}
+QWidget#root{background:#0c0c0d;border:1px solid #3a3a3c;border-radius:18px}
+QLabel{color:#f2f2f2} QLabel#sub{color:#8c8c8c;font-size:11px}
+QPushButton{background:#18181a;color:#d6d6d6;border:1px solid #303032;border-radius:14px;padding:9px 10px;font-size:12px;text-align:left}
+QPushButton:hover{background:#242426}
+QPushButton[on="true"]{background:#ededed;border-color:#ffffff;color:#0a0a0a}
+QPushButton[na="true"]{color:#5e5e5e}
+QSlider::groove:horizontal{height:8px;background:#242426;border-radius:4px}
+QSlider::sub-page:horizontal{background:#f2f2f2;border-radius:4px}
+QSlider::handle:horizontal{width:18px;margin:-6px 0;border-radius:9px;background:#f2f2f2}
 """
 class Centre(QWidget):
     def __init__(self):
@@ -86,8 +91,8 @@ class Centre(QWidget):
         v.addLayout(g)
         h = QHBoxLayout(); self.vl = QLabel('Volume'); h.addWidget(self.vl); self.sl = QSlider(Qt.Horizontal); self.sl.setRange(0, 100); self.sl.valueChanged.connect(self.vol); h.addWidget(self.sl, 1); v.addLayout(h)
         cb = QPushButton('Close'); cb.clicked.connect(lambda: (self.hide(), QApplication.quit())); v.addWidget(cb)
-        s = QLabel('Creator Mode: full performance, no sleep, file indexing paused.  Meta+M: mini window.  Meta+Ctrl+Backspace: Rescue.'); s.setObjectName('sub'); s.setWordWrap(True); v.addWidget(s)
-        self.setStyleSheet(CSS); self.resize(400, 660); self.refresh()
+        s = QLabel('Glass look off brings the classic look back.  Meta+M: mini window.  Meta+Ctrl+Backspace: Rescue.'); s.setObjectName('sub'); s.setWordWrap(True); v.addWidget(s)
+        self.setStyleSheet(CSS); self.resize(420, 820); self.refresh()
     def refresh(self):
         for b, (name, getter, _) in zip(self.btns, TOGGLES):
             st = getter(); b.setProperty('on', bool(st)); b.setProperty('na', st is None); b.setEnabled(st is not None)

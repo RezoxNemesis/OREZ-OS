@@ -1,0 +1,14 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [ { "Name": "OREZ OS" } ],
+        "Category": "Miscellaneous",
+        "Description": "Home, Orez AI, Studio, Render, Projects and Nexus in the top bar",
+        "Icon": "orez-control",
+        "Id": "org.orez.tabs",
+        "License": "MIT",
+        "Name": "OREZ Tabs",
+        "Version": "3.0"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

@@ -1,0 +1,14 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [ { "Name": "OREZ OS" } ],
+        "Category": "Miscellaneous",
+        "Description": "System rings and your task list",
+        "Icon": "orez-control",
+        "Id": "org.orez.cards",
+        "License": "MIT",
+        "Name": "OREZ Cards",
+        "Version": "3.0"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

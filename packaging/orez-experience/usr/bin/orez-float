@@ -1,0 +1,26 @@
+#!/bin/bash
+# OREZ Float: each YouTube link becomes its own small video window that stays on top (the Mini window script places it).
+# Links come from the arguments, or from the clipboard, or from a box you paste into.
+set -u
+links="$*"
+if [ -z "$links" ] && command -v wl-paste >/dev/null 2>&1; then c="$(wl-paste -n 2>/dev/null | head -c 4000)"; case "$c" in *youtu*) links="$c";; esac; fi
+if [ "${OREZ_DRY:-}" != 1 ] && command -v kdialog >/dev/null 2>&1; then
+  links="$(kdialog --title "OREZ Float" --inputbox "Paste one or more YouTube links (space between them).\nEach opens as a small video window that stays on top." "$links")" || exit 0
+fi
+ids="$(python3 - "$links" <<'PY'
+import re, sys
+seen = []
+for m in re.finditer(r'(?:youtu\.be/|v=|/shorts/|/embed/|/live/)([A-Za-z0-9_-]{11})', sys.argv[1]):
+    if m.group(1) not in seen: seen.append(m.group(1))
+print(' '.join(seen[:6]))
+PY
+)"
+[ -n "$ids" ] || { command -v notify-send >/dev/null 2>&1 && notify-send -a "OREZ Float" -i orez-control "No YouTube link found" "Copy a video link first, then press Float again."; exit 1; }
+for id in $ids; do
+  url="https://www.youtube.com/embed/$id?autoplay=1"
+  if [ "${OREZ_DRY:-}" = 1 ]; then echo "$url"; continue; fi
+  opened=0
+  for b in brave-browser brave chromium google-chrome; do if command -v "$b" >/dev/null 2>&1; then ("$b" --app="$url" >/dev/null 2>&1 &); opened=1; break; fi; done
+  [ "$opened" = 1 ] || (xdg-open "$url" >/dev/null 2>&1 &)
+  sleep 0.8
+done

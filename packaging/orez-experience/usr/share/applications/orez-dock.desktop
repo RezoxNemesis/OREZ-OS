@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=OREZ Dock Keeper
+Comment=Put your bar back the way it was
+Exec=orez-dock restore
+Icon=orez-dock
+Terminal=false
+Categories=Settings;

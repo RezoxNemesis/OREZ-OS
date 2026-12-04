@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=OREZ Icon Studio
+Comment=Turn every app icon into a glass tile; choose the shape
+Exec=orez-icons
+Icon=orez-icons
+Terminal=false
+Categories=Settings;

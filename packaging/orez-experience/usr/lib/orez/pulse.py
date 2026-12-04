@@ -11,9 +11,9 @@ CPU_TDP_W = 76.0   # Ryzen 5 5600 package power limit (PPT); CPU watts are an es
 BASE_W = 38.0      # board, RAM, drives, fans, PSU loss at idle: estimate
 
 def colour(frac):
-    if frac >= 0.85: return QColor('#ff4d5e')
-    if frac >= 0.65: return QColor('#ffb347')
-    return QColor('#3ddc97')
+    if frac >= 0.85: return QColor('#ff6b6b')
+    if frac >= 0.65: return QColor('#e8c27a')
+    return QColor('#f2f2f2')
 
 class Sampler:
     def __init__(self):
@@ -81,21 +81,21 @@ class Panel(QWidget):
         if e.key() == Qt.Key_Escape: self.hide()
     def paintEvent(self, e):
         p = QPainter(self); p.setRenderHint(QPainter.Antialiasing)
-        p.setBrush(QColor(16, 20, 34, 242)); p.setPen(QColor(90, 110, 170, 120)); p.drawRoundedRect(QRectF(0.5, 0.5, self.width() - 1, self.height() - 1), 18, 18)
-        f = QFont(); f.setPointSize(12); f.setBold(True); p.setFont(f); p.setPen(QColor('#e9ecf8')); p.drawText(22, 34, 'OREZ Pulse')
-        f.setPointSize(8); f.setBold(False); p.setFont(f); p.setPen(QColor('#7f89a8')); p.drawText(QRectF(0, 18, self.width() - 22, 20), Qt.AlignRight, 'live · updates while open')
+        p.setBrush(QColor(12, 12, 13, 240)); p.setPen(QColor(255, 255, 255, 70)); p.drawRoundedRect(QRectF(0.5, 0.5, self.width() - 1, self.height() - 1), 18, 18)
+        f = QFont(); f.setPointSize(12); f.setBold(True); p.setFont(f); p.setPen(QColor('#f2f2f2')); p.drawText(22, 34, 'OREZ Pulse')
+        f.setPointSize(8); f.setBold(False); p.setFont(f); p.setPen(QColor('#8c8c8c')); p.drawText(QRectF(0, 18, self.width() - 22, 20), Qt.AlignRight, 'live · updates while open')
         y = 54
         for name, frac, text in self.rows:
             frac = max(0.0, min(1.0, frac))
-            f.setPointSize(9); f.setBold(True); p.setFont(f); p.setPen(QColor('#c9d0e6')); p.drawText(22, y + 12, name)
-            f.setBold(False); p.setFont(f); p.setPen(QColor('#e9ecf8')); p.drawText(QRectF(110, y, self.width() - 132, 16), Qt.AlignRight, text)
+            f.setPointSize(9); f.setBold(True); p.setFont(f); p.setPen(QColor('#d6d6d6')); p.drawText(22, y + 12, name)
+            f.setBold(False); p.setFont(f); p.setPen(QColor('#f2f2f2')); p.drawText(QRectF(110, y, self.width() - 132, 16), Qt.AlignRight, text)
             bar = QRectF(22, y + 22, self.width() - 44, 8); p.setPen(Qt.NoPen); p.setBrush(QColor(255, 255, 255, 26)); p.drawRoundedRect(bar, 4, 4)
             p.setBrush(colour(frac)); p.drawRoundedRect(QRectF(bar.x(), bar.y(), max(8, bar.width() * frac), 8), 4, 4)
             y += 46
 
 def tray_icon():
     pm = QPixmap(64, 64); pm.fill(Qt.transparent); p = QPainter(pm); p.setRenderHint(QPainter.Antialiasing); p.setPen(Qt.NoPen)
-    for i, (h, c) in enumerate(((30, '#3ddc97'), (46, '#ffb347'), (22, '#5aa9ff'))):
+    for i, (h, c) in enumerate(((30, '#3ddc97'), (46, '#e8c27a'), (22, '#5aa9ff'))):
         p.setBrush(QColor(c)); p.drawRoundedRect(QRectF(8 + i * 18, 56 - h, 12, h), 4, 4)
     p.end(); return QIcon(pm)
 

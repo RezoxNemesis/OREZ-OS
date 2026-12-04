@@ -1,0 +1,21 @@
+#!/bin/bash
+# OREZ Update Centre: finds the newest OREZ update file in your OREZ folder and installs it after you agree.
+# It asks for your password once (pkexec). Before installing, a read-only restore point of the system is kept.
+set -u
+dir="$(xdg-user-dir VIDEOS 2>/dev/null || echo "$HOME/Videos")/VideoStudio/Claude outputs/OREZ"
+have="$(dpkg-query -W -f='${Version}' orez-experience 2>/dev/null || echo 0)"
+best=""; bestv="$have"
+for f in "$dir"/*.deb "$HOME/Downloads"/OREZ_Update*.deb; do
+  [ -f "$f" ] || continue
+  [ "$(dpkg-deb -f "$f" Package 2>/dev/null)" = "orez-experience" ] || continue
+  v="$(dpkg-deb -f "$f" Version 2>/dev/null)"; [ -n "$v" ] || continue
+  if dpkg --compare-versions "$v" gt "$bestv"; then best="$f"; bestv="$v"; fi
+done
+if [ "${1:-}" = "--check" ]; then echo "installed=$have newest=${bestv} file=${best:-none}"; exit 0; fi
+if [ -z "$best" ]; then kdialog --title "OREZ Update Centre" --msgbox "OREZ is up to date (version $have).\n\nNew updates appear here when a newer file arrives in:\n$dir"; exit 0; fi
+kdialog --title "OREZ Update Centre" --yesno "A newer OREZ update is ready.\n\nInstalled: $have\nNew: $bestv\n\nA restore point of the system is kept first. Install now?" || exit 0
+if pkexec /usr/lib/orez/update-helper "$best"; then
+  orez-experience-firstrun --again
+else
+  kdialog --title "OREZ Update Centre" --sorry "The update was not installed. Nothing was changed."
+fi

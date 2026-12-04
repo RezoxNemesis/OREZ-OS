@@ -1,0 +1,5 @@
+#!/bin/bash
+# Opens Claude chats as separate windows (default 2) so they can sit side by side.
+set -u
+n="${1:-2}"; case "$n" in ''|*[!0-9]*) n=2;; esac; [ "$n" -gt 4 ] && n=4
+for i in $(seq 1 "$n"); do (orez-ask >/dev/null 2>&1 &); sleep 0.6; done

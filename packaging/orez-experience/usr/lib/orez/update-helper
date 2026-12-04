@@ -1,0 +1,16 @@
+#!/bin/sh
+# Runs as root only when the owner starts OREZ Update Centre and types their password.
+# Installs one OREZ package file; nothing else. Keeps up to three read-only restore points on btrfs systems.
+set -u
+f="${1:-}"
+[ -f "$f" ] || { echo "no file" >&2; exit 2; }
+case "$(dpkg-deb -f "$f" Package 2>/dev/null)" in orez-experience|orez-shell) ;; *) echo "not an OREZ package" >&2; exit 2;; esac
+if command -v btrfs >/dev/null 2>&1 && [ "$(stat -f -c %T / 2>/dev/null)" = btrfs ]; then
+  mkdir -p /.orez-snapshots
+  if btrfs subvolume snapshot -r / "/.orez-snapshots/$(date +%Y-%m-%d_%H-%M-%S)" >/dev/null 2>&1; then
+    ls -1d /.orez-snapshots/20* 2>/dev/null | sort | head -n -3 | while read -r old; do btrfs subvolume delete "$old" >/dev/null 2>&1; done
+  fi
+fi
+tmp="$(mktemp -d)"; cp "$f" "$tmp/update.deb"; chmod 755 "$tmp"; chmod 644 "$tmp/update.deb"
+DEBIAN_FRONTEND=noninteractive apt-get install -y "$tmp/update.deb"; rc=$?
+rm -rf "$tmp"; exit $rc

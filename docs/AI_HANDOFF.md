@@ -1,3 +1,27 @@
+## 2026-12-04 OREZ 3.0 Glass: orez-experience 3.0.0-1
+
+Owner request: black-and-white glass UI and icon quality like his reference mock-up, his 12 ink images as the wallpaper set, layout left to the agent; complaint that the bottom bar loses his pinned apps after updates.
+
+Status: source implemented, package built. NOT installed, NOT hardware-tested. The PC bridge refused file staging (device sign-in stale), so the last `orez-report.txt` could not be read and the package is not yet on the PC.
+
+What is in the package (new in 3.0):
+- Look: `OREZMono.colors`, Plasma theme `OREZ-Glass` (9-slice SVG frames from `build/gen-glass-theme.py`, blur and contrast hints in `plasmarc`).
+- Layout, once only (`/usr/share/orez/glass-layout.js`, mark `~/.config/orez/glass-layout.done`): the existing task bar becomes a centred floating dock and keeps its `launchers` key untouched; a top bar gets launcher, Tabs, tray, clock; Home and Cards widgets are added to the desktop.
+- Widgets: `org.orez.home`, `org.orez.cards`, `org.orez.tabs`. The views are plain QtQuick; Plasma-only imports (plasma5support, ksysguard sensors, Kirigami) sit in files loaded with Loader so one missing module does not take the widget down.
+- Icon Studio (`/usr/lib/orez/icons.py`, `orez-icons`): builds `~/.local/share/icons/OREZ-Glass` from each app's own installed icon. No brand logo is drawn by the agent.
+- Dock Keeper (`orez-dock`, login entry that can be disabled): dated copies of `plasma-org.kde.plasma.desktop-appletsrc`, `history.log`, restore menu.
+- Update Centre (`orez-update` + `/usr/lib/orez/update-helper` through pkexec, owner-started only; read-only btrfs snapshot in `/.orez-snapshots`, three kept; no restore tool yet).
+- `orez-float` (YouTube embed windows, placed and kept on top by the orezmini KWin script), `orez-claude`, `orez-ask`, `orez-tab`, `orez-open`, `orez-home-data`.
+- 12 wallpapers `OREZ-Ink-*` from the owner's images, 1920x1080.
+
+Bar-reset complaint: no script in this repository rewrites the panel; 2.0 only appended two launchers. Root cause NOT found (no PC evidence available). Dock Keeper is mitigation plus evidence: `orez-doctor` now prints the bar history.
+
+Evidence (workspace only, container, no Plasma): theme frames assembled with QSvgRenderer (slice bounds exact); icon generator run on 14 sample apps; HomeView and CardsView rendered offscreen with the software backend over the owner's wallpaper; Control Centre and Pulse rendered offscreen; shell scripts `bash -n`; JS parsed with node; dry runs of orez-ask, orez-float, orez-home-data, orez-dock save/list. Renders: `OREZ_3.0_Home_design_render.png`, `OREZ_3.0_glass_icons_test.png` (design renders, not OS screenshots).
+
+Never run on Plasma: the three `main.qml` wrappers, `glass-layout.js` (Plasma scripting API calls: `lengthMode`, `floating`, `new Panel`, `addWidget` with geometry), the theme inside Plasma (blur, edge), the KWin float rule, `plasma-changeicons` lookup, pkexec helper. Expect fixes after the first hardware report.
+
+Next: get the owner to sign in again in the Claude desktop app, copy `OREZ_Update_3.0.deb` to `Videos/VideoStudio/Claude outputs/OREZ/`, read the new report and a screenshot, fix. Not done from the earlier list: restore tool for snapshots, Render Guard, living wallpaper, boot/login identity, fan driver, startup-time investigation, left side strip, Downloads and Devices cards.
+
 ## 2026-12-03 version fix: orez-experience 2.0.1-1
 
 - 2.0.0-1 sorted OLDER than the installed 2.0.0-stage5-1 (dpkg --compare-versions), so a graphical installer could refuse it as a downgrade. Version bumped to 2.0.1-1; no content change.

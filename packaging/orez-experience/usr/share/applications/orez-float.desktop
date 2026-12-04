@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=OREZ Float
+Comment=Open YouTube links as small video windows that stay on top
+Exec=orez-float
+Icon=orez-float
+Terminal=false
+Categories=AudioVideo;Utility;

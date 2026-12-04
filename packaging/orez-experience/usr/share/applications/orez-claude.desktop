@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Claude side by side
+Comment=Open two Claude chats as separate windows
+Exec=orez-claude 2
+Icon=orez-ask
+Terminal=false
+Categories=Utility;
