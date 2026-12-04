@@ -44,11 +44,12 @@ def pinned():
 import sys
 def all_apps():
     out, seen = [], set()
-    for d in dirs:
+    desk = os.path.join(home, 'Desktop')
+    for d in [x for x in dirs if x != desk] + [desk]:
         if not os.path.isdir(d): continue
         for f in sorted(os.listdir(d)):
             if not f.endswith('.desktop'): continue
-            key = f if d != os.path.join(home, 'Desktop') else os.path.join(d, f)
+            key = f
             if key in seen: continue
             seen.add(key)
             cp = configparser.RawConfigParser(strict=False); cp.optionxform = str

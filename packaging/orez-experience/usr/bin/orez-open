@@ -84,9 +84,17 @@ def allowed(path):
     return real.endswith('.desktop') and any(real.startswith(os.path.realpath(d) + os.sep) for d in DIRS)
 
 
+KEEP = os.path.join(os.environ.get('XDG_DATA_HOME') or os.path.join(HOME, '.local', 'share'), 'orez', 'launchers')
+
+
 def start(t, via):
+    if os.path.isfile(t) and not any(os.path.isfile(os.path.join(d, os.path.basename(t))) for d in DIRS):
+        try:
+            os.makedirs(KEEP, exist_ok=True); shutil.copy2(t, os.path.join(KEEP, os.path.basename(t)))
+        except OSError:
+            pass
     if not os.path.isfile(t):                      # the launcher moved (an update, Icon Studio): look for the same file name
-        for d in DIRS:
+        for d in DIRS + [KEEP]:
             c = os.path.join(d, os.path.basename(t))
             if os.path.isfile(c):
                 log('moved %s -> %s' % (t, c)); t = c; break

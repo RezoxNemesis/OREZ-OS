@@ -49,6 +49,9 @@ PlasmoidItem {
     Binding { target: island.item ? island.item.view : null; property: "notices"; value: root.live.notices || []; when: island.item !== null }
     Binding { target: island.item ? island.item.view : null; property: "gpu"; value: sens.item ? sens.item.gpu : 0; when: island.item !== null }
     Binding { target: island.item ? island.item.view : null; property: "fullscreen"; value: wins.item ? wins.item.fullscreen : false; when: island.item !== null }
+    Binding { target: island.item ? island.item.view : null; property: "frontTitle"; value: wins.item ? wins.item.frontTitle : ""; when: island.item !== null }
+    Binding { target: island.item ? island.item.view : null; property: "frontApp"; value: wins.item ? wins.item.frontApp : ""; when: island.item !== null }
+    Binding { target: island.item ? island.item.view : null; property: "openWins"; value: wins.item ? wins.item.open : []; when: island.item !== null }
     Binding { target: island.item ? island.item.view : null; property: "maximized"; value: wins.item ? wins.item.maximized : false; when: island.item !== null }
     Binding { target: island.item ? island.item.view : null; property: "busyFor"; value: root.busyFor; when: island.item !== null }
     Plasmoid.contextualActions: [

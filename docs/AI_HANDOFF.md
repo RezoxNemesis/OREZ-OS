@@ -1,3 +1,12 @@
+## 3.3.3-1 (2026-12-04, session 0158cH9v5U2WaggpbJKM8TQG) — built, NOT yet hardware-tested
+
+HARDWARE EVIDENCE for 3.3.2 (read from `orez-open-log.txt` on the PC): **glass folder root cause found.** Every folder app had been added from `~/Desktop/*.desktop`, and the owner then removed those desktop shortcuts, so the stored path no longer existed (`missing /home/vikas/Desktop/blender_blender.desktop`). The old openers exited silently on a missing file. 3.3.2's "find the same file name in the launcher folders" fixed it: `started (widget, scope)` for VideoStudio, Blender, Info Centre and a Steam game. The scope route works; the link route was never needed. Report also shows Pulse running, and both QML modules (`org/kde/taskmanager`, `org/kde/plasma/private/mpris`) present.
+
+3.3.3:
+- Picker (`orez-home-data --all`) no longer offers a Desktop shortcut when the same launcher is installed; `orez-open` keeps a copy of Desktop-only launchers in `~/.local/share/orez/launchers` and looks there too.
+- Island, owner's request: it must not show while the thing that plays (YouTube) is on screen, only when that window is minimised/covered; and its hidden form is a black block at the top middle ("Dynamic Island"); a click brings the normal pill back. `Wins.qml` now also gives the front window's title/app and all non-minimised windows. `IslandView.playerOnScreen`: front window title contains the track title (browsers match by title only, so another tab does not count), or a non-browser app name matches, or such a window is open while the front window is not maximised. Mode `mini` is now the black block (124x34, no rim, small ring and bars): used while playerOnScreen or a maximised window is in front. Click sets `woken = 8` s (pill), counts down once the mouse leaves. Full-screen front window still hides everything. Dialog y 14 -> 8.
+- Doctor prints whether QtMultimedia / QtWebEngine QML, ffmpeg, mpv, node exist (owner asked for a CodeScape nature video as live wallpaper; needed to choose how to play it). NOT started.
+
 ## 3.3.2-1 (2026-12-04, session 0158cH9v5U2WaggpbJKM8TQG) — built, NOT yet hardware-tested
 
 Owner after 3.3.1: Island "not smart enough to know when to hide, when to come back", no smooth change from pill to panel, slow to appear; glass folder apps STILL do not open ("the apps just can adjust the position").

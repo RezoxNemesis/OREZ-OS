@@ -49,8 +49,9 @@ echo "live: $(orez-live all 2>&1 | cut -c1-500)"
 echo "live_home: $(orez-live home 2>&1 | cut -c1-200)"
 echo "python_dbus=$(python3 -c 'import dbus; print(dbus.__version__)' 2>&1 | tail -1)"
 echo "wallpaper_plugins: $(grep -o "^wallpaperplugin=.*" "$HOME/.config/plasma-org.kde.plasma.desktop-appletsrc" 2>/dev/null | sort -u | tr "\n" " ")"
-for m in org/kde/taskmanager org/kde/plasma/private/mpris; do echo "qml_$m=$(ls -d /usr/lib/*/qt6/qml/$m 2>/dev/null | head -1)"; done
+for m in org/kde/taskmanager org/kde/plasma/private/mpris QtMultimedia QtWebEngine; do echo "qml_$m=$(ls -d /usr/lib/*/qt6/qml/$m 2>/dev/null | head -1)"; done
 echo "shell_reload: $(cat "${XDG_CONFIG_HOME:-$HOME/.config}/orez/shell-reload.log" 2>/dev/null)"
+echo "video_tools: ffmpeg=$(command -v ffmpeg) mpv=$(command -v mpv) node=$(command -v node)"
 echo "open_helpers: systemd-run=$(command -v systemd-run) gio=$(command -v gio) kioclient=$(command -v kioclient) kstart=$(command -v kstart)"
 echo "-- last app opens"; tail -25 "${XDG_STATE_HOME:-$HOME/.local/state}/orez/open.log" 2>/dev/null
 echo "tabbox=$(kreadconfig6 --file kwinrc --group TabBox --key LayoutName 2>/dev/null)"

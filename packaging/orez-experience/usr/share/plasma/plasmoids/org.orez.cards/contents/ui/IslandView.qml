@@ -13,6 +13,10 @@ Item {
     property int busyFor: 0                      // seconds the GPU has been above 85 %
     property bool fullscreen: false              // the window in front fills the whole screen (a film, a game)
     property bool maximized: false               // the window in front is maximised: the Island shrinks so it does not sit on its tabs
+    property string frontTitle: ""               // title and app of the window in front, and all windows that are not minimised
+    property string frontApp: ""
+    property var openWins: []
+    property int woken: 0                        // seconds the pill stays out after the black block was clicked
     property bool expanded: false
     signal playerAct(string id, string what, string arg)
     signal timerAct(string what, string arg)
@@ -39,6 +43,7 @@ Item {
             if (i.noteLeft > 0) { i.noteLeft -= 1; }
             if (i.creatorLeft > 0) { i.creatorLeft -= 1; }
             i.away = hover.hovered ? 0 : i.away + 1;
+            if (i.woken > 0 && !hover.hovered) { i.woken -= 1; }
             if (i.expanded && i.away >= 5) { i.expanded = false; }      // the panel folds back 5 s after the mouse leaves
         }
     }
@@ -63,9 +68,27 @@ Item {
         if (toggles.creator === true && creatorLeft > 0) { return { kind: "creator", ring: 1, title: "Creator Mode is on", sub: "full power, no sleep", glyph: "⚡", short: "" }; }
         return null;
     }
-    // hidden: nothing to say, or a full-screen window is in front.   mini: a maximised window is in front and the mouse is elsewhere.
-    readonly property string mode: expanded ? "panel" : (item === null || fullscreen) ? "hidden"
-        : (maximized && !hover.hovered && away >= 2 && announce === 0 && item.kind !== "note") ? "mini" : "pill"
+    // Is the thing that plays on screen? A browser counts only when the window's title carries the track (so another tab does not count).
+    function shows(title, app) {
+        if (!main) { return false; }
+        var t = String(main.title || "").toLowerCase().substring(0, 28), wt = String(title).toLowerCase(), wa = String(app).toLowerCase(), pa = String(main.app || "").toLowerCase();
+        if (t.length >= 4 && wt.indexOf(t) >= 0) { return true; }
+        if (/brave|chrom|firefox|edge|vivaldi|opera|browser/.test(pa)) { return false; }
+        var first = pa.split(" ")[0];
+        return first.length >= 3 && wa.indexOf(first) >= 0;
+    }
+    readonly property bool playerOnScreen: {
+        if (!main) { return false; }
+        if (shows(frontTitle, frontApp)) { return true; }                 // it is the window in front
+        if (maximized) { return false; }                                  // something else covers the screen
+        for (var k = 0; k < openWins.length; k++) { if (shows(openWins[k].title, openWins[k].app)) { return true; } }   // open beside other windows
+        return false;
+    }
+    // hidden: nothing to say, or a full-screen window is in front.
+    // block: the black block at the top. It rests there while what plays is on screen itself, or while a maximised window is in front. A click brings the pill back.
+    readonly property bool resting: item !== null && item.kind !== "note" && woken === 0
+        && ((item.kind === "media" && playerOnScreen) || (maximized && announce === 0))
+    readonly property string mode: expanded ? "panel" : (item === null || fullscreen) ? "hidden" : resting ? "mini" : "pill"
     property string shape: "pill"                // the last visible mode, so it keeps its form while fading out
     onModeChanged: if (mode !== "hidden") { shape = mode; }
     property real show: mode === "hidden" ? 0 : 1
@@ -73,9 +96,9 @@ Item {
     readonly property bool active: mode !== "hidden" || show > 0.01
 
     readonly property real pillW: Math.max(320, Math.min(540, 170 + Math.max(t1.implicitWidth, t2.implicitWidth)))
-    readonly property real miniW: (item && item.short !== "") ? 58 + mt.implicitWidth : 96
+    readonly property real miniW: (item && item.short !== "") ? 62 + mt.implicitWidth : 124
     property real w: shape === "panel" ? 560 : shape === "mini" ? miniW : pillW
-    property real h: shape === "panel" ? panel.implicitHeight : shape === "mini" ? 40 : 64
+    property real h: shape === "panel" ? panel.implicitHeight : shape === "mini" ? 34 : 64
     property real rad: shape === "panel" ? 30 : 32
     Behavior on w { NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
     Behavior on h { NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
@@ -93,15 +116,16 @@ Item {
         gradient: Gradient { GradientStop { position: 0; color: Qt.rgba(0.30, 0.30, 0.32, 0.90) } GradientStop { position: 1; color: Qt.rgba(0.04, 0.04, 0.05, 0.95) } }
         border.width: 1.5; border.color: Qt.rgba(1, 1, 1, 0.6)
     }
+    Rectangle { anchors.fill: parent; radius: height / 2; color: "black"; opacity: i.shape === "mini" ? 1 : 0; Behavior on opacity { NumberAnimation { duration: 200 } } }
 
     // ------------------------------------------------------------ the small form, over a maximised window
     Item {
         id: mini
-        width: parent.width; height: 40; opacity: i.shape === "mini" ? 1 : 0; visible: opacity > 0.01
+        width: parent.width; height: 34; opacity: i.shape === "mini" ? 1 : 0; visible: opacity > 0.01
         Behavior on opacity { NumberAnimation { duration: 150 } }
-        MouseArea { anchors.fill: parent; enabled: i.shape === "mini"; onClicked: { i.expanded = true; i.away = 0; } }
+        MouseArea { anchors.fill: parent; enabled: i.shape === "mini"; cursorShape: Qt.PointingHandCursor; onClicked: { i.woken = 8; i.away = 0; } }   // a click brings the normal pill back for a while
         Canvas {
-            id: mring; x: 8; width: 26; height: 26; anchors.verticalCenter: parent.verticalCenter
+            id: mring; x: 10; width: 26; height: 26; scale: 0.7; opacity: 0.85; anchors.verticalCenter: parent.verticalCenter
             property real f: i.item ? i.item.ring : 0
             onFChanged: requestPaint()
             onPaint: { var c = getContext("2d"); c.reset();
@@ -111,7 +135,7 @@ Item {
         Text { id: mt; x: 42; anchors.verticalCenter: parent.verticalCenter; visible: text !== ""; text: i.item ? i.item.short : ""; color: "white"; font.pixelSize: 14; font.weight: Font.DemiBold }
         // three bars that move while something plays
         Row {
-            visible: i.item !== null && i.item.kind === "media"; x: 46; anchors.verticalCenter: parent.verticalCenter; height: 20; spacing: 5
+            visible: i.item !== null && i.item.kind === "media"; anchors.right: parent.right; anchors.rightMargin: 16; anchors.verticalCenter: parent.verticalCenter; height: 20; spacing: 4; scale: 0.75; opacity: 0.9
             Repeater {
                 model: 3
                 Item {
