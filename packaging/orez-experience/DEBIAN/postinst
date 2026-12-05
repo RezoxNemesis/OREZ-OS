@@ -9,5 +9,15 @@ if [ "$1" = configure ]; then
     cp -p /etc/sddm.conf /etc/sddm.conf.orez-backup
     awk '/^\[/{s=($0=="[Autologin]")} s&&/^User=/{print "User=";next} {print}' /etc/sddm.conf.orez-backup > /etc/sddm.conf.orez-new && cat /etc/sddm.conf.orez-new > /etc/sddm.conf && rm -f /etc/sddm.conf.orez-new
   fi
+  # 3.5: the OREZ login screen, when SDDM is the login manager. "sudo orez-greeter off" brings Kubuntu's back (and keeps it on updates).
+  if command -v sddm >/dev/null 2>&1 && [ -f /usr/share/sddm/themes/orez-glass/Login.qml ] && [ ! -e /etc/orez/greeter-off ]; then
+    mkdir -p /etc/sddm.conf.d
+    printf '# OREZ login screen; remove with: sudo orez-greeter off\n[Theme]\nCurrent=orez-glass\n' > /etc/sddm.conf.d/zz-orez-theme.conf
+    # /etc/sddm.conf is read last: a theme named there would win, so that line is commented out (a copy of the file is kept once)
+    if [ -f /etc/sddm.conf ] && awk '/^\[/{s=($0=="[Theme]")} s&&/^Current=/{f=1} END{exit !f}' /etc/sddm.conf; then
+      [ -e /etc/sddm.conf.orez-theme-backup ] || cp -p /etc/sddm.conf /etc/sddm.conf.orez-theme-backup
+      awk '/^\[/{s=($0=="[Theme]")} s&&/^Current=/{print "#" $0 " # OREZ: see /etc/sddm.conf.d/zz-orez-theme.conf";next} {print}' /etc/sddm.conf > /etc/sddm.conf.orez-new && cat /etc/sddm.conf.orez-new > /etc/sddm.conf && rm -f /etc/sddm.conf.orez-new
+    fi
+  fi
 fi
 exit 0

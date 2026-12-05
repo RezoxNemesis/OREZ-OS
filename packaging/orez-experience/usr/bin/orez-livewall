@@ -1,34 +1,55 @@
 #!/bin/bash
 # OREZ live wallpaper: choose one of five moving ink scenes or the Sleeping Under the Tree film, or go back to a still picture.
 #   orez-livewall            menu        orez-livewall 1..6        orez-livewall off
+#   orez-livewall red        show the hour's blood moon now, for 45 s (film wallpaper only)
+#   orez-livewall redmoon off|on    the red moon on every hour (on by default when the red film is there)
 # 6 is a film file. It is looked for in ~/.local/share/orez/livewall, /usr/share/orez/livewall and the OREZ outputs folder,
 # and copied into ~/.local/share/orez/livewall/sleeping-tree.mp4 the first time.
 set -u
 pick="${1:-}"
 if [ -z "$pick" ]; then
-  pick="$(kdialog --title "OREZ Live wallpaper" --menu "Moving ink scenes: petals, stars, mist, fireflies.\nThey use a little of the graphics card all the time; switch to Still before a heavy render." 1 "Sleeping Under the Tree" 2 "Moon Tree" 3 "Moon River" 4 "Village, Night" 5 "Ring at Dusk" 6 "Sleeping Under the Tree: the film (2K)" off "Still picture (live off)")" || exit 0
+  pick="$(kdialog --title "OREZ Live wallpaper" --menu "Moving ink scenes: petals, stars, mist, fireflies.\nThey use a little of the graphics card all the time; switch to Still before a heavy render." 1 "Sleeping Under the Tree" 2 "Moon Tree" 3 "Moon River" 4 "Village, Night" 5 "Ring at Dusk" 6 "Sleeping Under the Tree: the film (2K)" red "Show the hour's red moon now (45 s)" off "Still picture (live off)")" || exit 0
 fi
-film=""
-if [ "$pick" = 6 ]; then
-  dst="$HOME/.local/share/orez/livewall/sleeping-tree.mp4"
-  newest=""
-  for c in "$HOME/Videos/VideoStudio/Claude outputs/OREZ"/OREZ_SleepingTree_live*.mp4 /usr/share/orez/livewall/sleeping-tree.mp4; do
+# newest of a pattern -> into ~/.local/share/orez/livewall/<name>; prints the copy, or nothing
+bring() {
+  local pat="$1" dst="$HOME/.local/share/orez/livewall/$2" sys="/usr/share/orez/livewall/$2" newest="" c
+  for c in "$HOME/Videos/VideoStudio/Claude outputs/OREZ"/$pat "$sys"; do
     [ -f "$c" ] && { [ -z "$newest" ] || [ "$c" -nt "$newest" ]; } && newest="$c"
   done
   if [ -n "$newest" ] && { [ ! -f "$dst" ] || [ "$newest" -nt "$dst" ]; }; then
     mkdir -p "$(dirname "$dst")" && cp -f "$newest" "$dst.part" && mv -f "$dst.part" "$dst"
   fi
-  if [ ! -f "$dst" ]; then
+  [ -f "$dst" ] && echo "$dst"
+}
+setkeys() {   # sets keys on every desktop that already shows the OREZ live wallpaper
+  local js='var d=desktops();var n=0;for(var i=0;i<d.length;i++){try{if(d[i].wallpaperPlugin=="org.orez.live"){d[i].currentConfigGroup=["Wallpaper","org.orez.live","General"];'"$1"'d[i].reloadConfig();n++;}}catch(e){print("fail:"+e);}}print("set="+n);'
+  for q in qdbus6 qdbus-qt6 qdbus; do command -v "$q" >/dev/null 2>&1 && { "$q" org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "$js"; return $?; }; done
+  return 1
+}
+mkdir -p "$HOME/.config/orez"
+case "$pick" in
+  red) setkeys 'd[i].writeConfig("RedTest",String(new Date().getTime()));'; exit $?;;
+  redmoon)
+    if [ "${2:-}" = off ]; then echo off > "$HOME/.config/orez/redmoon"; setkeys 'd[i].writeConfig("FilmRed","");'; exit $?; fi
+    rm -f "$HOME/.config/orez/redmoon"; r="$(bring 'OREZ_SleepingTree_redmoon*.mp4' sleeping-tree-red.mp4)"
+    [ -n "$r" ] || { echo "the red-moon film is not on this PC yet" >&2; exit 3; }
+    setkeys 'd[i].writeConfig("FilmRed","file://'"$r"'");'; exit $?;;
+esac
+film=""; filmred=""
+if [ "$pick" = 6 ]; then
+  dst="$(bring 'OREZ_SleepingTree_live*.mp4' sleeping-tree.mp4)"
+  if [ -z "$dst" ]; then
     msg="The film is not on this PC yet.\nPut OREZ_SleepingTree_live_2K.mp4 in Videos/VideoStudio/Claude outputs/OREZ and choose this again."
     command -v kdialog >/dev/null 2>&1 && kdialog --title "OREZ Live wallpaper" --sorry "$msg" || echo "$msg" >&2
     exit 3
   fi
   film="file://$dst"
+  if [ ! -e "$HOME/.config/orez/redmoon" ]; then r="$(bring 'OREZ_SleepingTree_redmoon*.mp4' sleeping-tree-red.mp4)"; [ -n "$r" ] && filmred="file://$r"; fi
 fi
 case "$pick" in
-  1|2|3|4|5|6) js='var d=desktops();var n=0;for(var i=0;i<d.length;i++){try{if(d[i].wallpaperPlugin!="org.orez.live"){d[i].currentConfigGroup=["OrezLive"];d[i].writeConfig("before",d[i].wallpaperPlugin);}d[i].wallpaperPlugin="org.orez.live";d[i].currentConfigGroup=["Wallpaper","org.orez.live","General"];d[i].writeConfig("Scene",'"$pick"');d[i].writeConfig("Film","'"$film"'");d[i].reloadConfig();n++;}catch(e){print("fail:"+e);}}print("live="+n);';;
+  1|2|3|4|5|6) js='var d=desktops();var n=0;for(var i=0;i<d.length;i++){try{if(d[i].wallpaperPlugin!="org.orez.live"){d[i].currentConfigGroup=["OrezLive"];d[i].writeConfig("before",d[i].wallpaperPlugin);}d[i].wallpaperPlugin="org.orez.live";d[i].currentConfigGroup=["Wallpaper","org.orez.live","General"];d[i].writeConfig("Scene",'"$pick"');d[i].writeConfig("Film","'"$film"'");d[i].writeConfig("FilmRed","'"$filmred"'");d[i].reloadConfig();n++;}catch(e){print("fail:"+e);}}print("live="+n);';;
   off) js='var d=desktops();var n=0;for(var i=0;i<d.length;i++){try{if(d[i].wallpaperPlugin=="org.orez.live"){d[i].currentConfigGroup=["OrezLive"];var b=String(d[i].readConfig("before","org.kde.image"));d[i].wallpaperPlugin=(b&&b!="org.orez.live"&&b!="undefined")?b:"org.kde.image";d[i].reloadConfig();n++;}}catch(e){print("fail:"+e);}}print("still="+n);';;
-  *) echo "usage: orez-livewall [1-6|off]" >&2; exit 2;;
+  *) echo "usage: orez-livewall [1-6|off|red|redmoon off|on]" >&2; exit 2;;
 esac
 for q in qdbus6 qdbus-qt6 qdbus; do command -v "$q" >/dev/null 2>&1 && { "$q" org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "$js"; exit $?; }; done
 exit 1

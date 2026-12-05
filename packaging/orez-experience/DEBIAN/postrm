@@ -1,4 +1,8 @@
 #!/bin/sh
 set -e
 if [ "$1" = remove ] || [ "$1" = purge ]; then sysctl -q --system >/dev/null 2>&1 || true; fi
+if [ "$1" = remove ] || [ "$1" = purge ]; then
+  rm -f /etc/sddm.conf.d/zz-orez-theme.conf
+  [ -f /etc/sddm.conf ] && sed -i 's/^#\(Current=[^#]*\) # OREZ: see .*$/\1/' /etc/sddm.conf || true
+fi
 exit 0

@@ -1,0 +1,20 @@
+#!/bin/bash
+# OREZ login screen (SDDM theme orez-glass).
+#   orez-greeter            show which login screen is in use
+#   orez-greeter test       open the OREZ login screen in a window to look at it (nothing is signed in)
+#   sudo orez-greeter off   go back to Kubuntu's login screen, and keep it on updates
+#   sudo orez-greeter on    use the OREZ login screen again
+set -u
+conf=/etc/sddm.conf.d/zz-orez-theme.conf
+need_root() { [ "$(id -u)" = 0 ] || { echo "run it with sudo: sudo orez-greeter $1" >&2; exit 1; }; }
+case "${1:-status}" in
+  status) echo "login screen: $(grep -rhs '^Current=' /usr/lib/sddm/sddm.conf.d/ /etc/sddm.conf.d/ /etc/sddm.conf 2>/dev/null | tail -1 | cut -d= -f2)";;
+  test) for g in sddm-greeter-qt6 sddm-greeter; do command -v "$g" >/dev/null 2>&1 && exec "$g" --test-mode --theme /usr/share/sddm/themes/orez-glass; done; echo "no sddm greeter found" >&2; exit 1;;
+  off) need_root off; rm -f "$conf"; mkdir -p /etc/orez; touch /etc/orez/greeter-off
+       [ -f /etc/sddm.conf ] && sed -i 's/^#\(Current=[^#]*\) # OREZ: see .*$/\1/' /etc/sddm.conf
+       echo "Kubuntu's login screen is back from the next start.";;
+  on)  need_root on; rm -f /etc/orez/greeter-off; mkdir -p /etc/sddm.conf.d
+       printf '# OREZ login screen; remove with: sudo orez-greeter off\n[Theme]\nCurrent=orez-glass\n' > "$conf"
+       echo "The OREZ login screen shows from the next start.";;
+  *) echo "usage: orez-greeter [status|test|on|off]" >&2; exit 2;;
+esac

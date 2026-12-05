@@ -36,6 +36,26 @@ $(cat /usr/share/orez/glass-fix.js)" 2>&1 | tr '\n' ' ')"
     echo done > "$cfg/motion-3.4.done"
     "$qd" org.kde.KWin /KWin reconfigure >/dev/null 2>&1
   fi
+  # 3.5: the OREZ welcome screen after the login, with your first name (your own copy of it, made again on every update)
+  if [ -d /usr/share/plasma/look-and-feel/org.orez.glass ] && command -v kwriteconfig6 >/dev/null 2>&1; then
+    me="$(getent passwd "$USER" | cut -d: -f5 | cut -d, -f1)"; me="${me%% *}"; [ -n "$me" ] || me="${USER^}"
+    sp="$HOME/.local/share/plasma/look-and-feel/org.orez.glass"
+    mkdir -p "$sp" && cp -rf /usr/share/plasma/look-and-feel/org.orez.glass/. "$sp/" \
+      && printf 'import QtQuick\nQtObject { property string name: "%s" }\n' "$(printf %s "$me" | tr -d '"\\')" > "$sp/contents/splash/who.qml"
+    if [ ! -e "$cfg/splash-3.5.done" ]; then
+      kwriteconfig6 --file ksplashrc --group KSplash --key Engine KSplashQML
+      kwriteconfig6 --file ksplashrc --group KSplash --key Theme org.orez.glass
+      echo done > "$cfg/splash-3.5.done"
+    fi
+  fi
+  # 3.5: the lock screen shows the same night as the login (once; change it in System Settings > Screen Locking)
+  if [ ! -e "$cfg/lock-3.5.done" ] && [ -f /usr/share/sddm/themes/orez-glass/bg.jpg ] && command -v kwriteconfig6 >/dev/null 2>&1; then
+    kwriteconfig6 --file kscreenlockerrc --group Greeter --key WallpaperPlugin org.kde.image
+    kwriteconfig6 --file kscreenlockerrc --group Greeter --group Wallpaper --group org.kde.image --group General --key Image file:///usr/share/sddm/themes/orez-glass/bg.jpg
+    echo done > "$cfg/lock-3.5.done"
+  fi
+  # 3.5: the hour's red moon on the film wallpaper, once the red film is on this PC (orez-livewall redmoon off stops it)
+  [ -e "$HOME/.config/orez/redmoon" ] || orez-livewall redmoon on >/dev/null 2>&1 || true
   # notices appear bottom-right; "close to the bell" put them half off the screen beside the small left bar
   command -v kwriteconfig6 >/dev/null 2>&1 && kwriteconfig6 --notify --file plasmanotifyrc --group Notifications --key PopupPosition BottomRight
   if [ -e "$cfg/icons-colour.done" ]; then fi="$(orez-icons --apply 2>&1 | tail -1)"; else fi="$(orez-icons --apply color 2>&1 | tail -1)"; echo done > "$cfg/icons-colour.done"; fi   # your Icon Studio choice is kept after the first time

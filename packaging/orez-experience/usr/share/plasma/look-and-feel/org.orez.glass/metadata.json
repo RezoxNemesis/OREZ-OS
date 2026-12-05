@@ -1,0 +1,12 @@
+{
+    "KPackageStructure": "Plasma/LookAndFeel",
+    "KPlugin": {
+        "Authors": [ { "Name": "RezoxNemesis" } ],
+        "Description": "OREZ OS welcome screen: the red ring from the login closes around the OREZ name while the desktop starts",
+        "Id": "org.orez.glass",
+        "License": "GPL-2.0-or-later",
+        "Name": "OREZ Glass",
+        "Version": "1.0"
+    },
+    "X-Plasma-APIVersion": "2"
+}
