@@ -78,6 +78,34 @@ Item {
         anchors.left: dial.right; anchors.leftMargin: 30 * v.u; y: 40 * v.u; spacing: 6 * v.u
         Text { text: Qt.formatDate(v.now, "dddd").toUpperCase(); color: Qt.rgba(1, 1, 1, 0.85); font.pixelSize: 19 * v.u; font.letterSpacing: 8 * v.u }
         Text { text: Qt.formatDate(v.now, "d MMMM yyyy"); color: "white"; font.pixelSize: 28 * v.u; font.weight: Font.Normal }
+        // tonight's real moon, and when the red moon comes (the first five minutes of every hour)
+        Row {
+            spacing: 10 * v.u
+            readonly property real phase: { var syn = 29.530588853, ref = Date.UTC(2000, 0, 6, 18, 14); var d = (v.now.getTime() - ref) / 86400000 / syn; return d - Math.floor(d); }
+            readonly property bool red: v.now.getMinutes() < 5
+            Canvas {
+                id: mo; width: 22 * v.u; height: width; anchors.verticalCenter: parent.verticalCenter
+                property real p: parent.phase
+                property bool red: parent.red
+                onPChanged: requestPaint(); onRedChanged: requestPaint()
+                onPaint: { var c = getContext("2d"); c.reset(); var r = width / 2 - 1, cx = width / 2, cy = height / 2, lit = red ? "#ff3b30" : "#f2f2f4";
+                    c.fillStyle = "rgba(255,255,255,0.14)"; c.beginPath(); c.arc(cx, cy, r, 0, Math.PI * 2); c.fill();
+                    var waxing = p < 0.5, e = Math.cos(p * Math.PI * 2) * r;          // e: half-width of the line between light and dark
+                    c.fillStyle = lit; c.beginPath();
+                    if (waxing) { c.arc(cx, cy, r, -Math.PI / 2, Math.PI / 2, false); } else { c.arc(cx, cy, r, Math.PI / 2, -Math.PI / 2, false); }
+                    c.closePath(); c.fill();
+                    c.fillStyle = (Math.abs(p - 0.5) < 0.25) ? lit : "rgba(20,20,22,1)";
+                    if (Math.abs(p - 0.5) >= 0.25) { c.fillStyle = "rgba(255,255,255,0.14)"; c.globalCompositeOperation = "destination-out"; c.beginPath(); c.ellipse(cx - Math.abs(e), cy - r, 2 * Math.abs(e), 2 * r); c.fill(); c.globalCompositeOperation = "source-over"; c.fillStyle = "rgba(255,255,255,0.14)"; c.beginPath(); c.ellipse(cx - Math.abs(e), cy - r, 2 * Math.abs(e), 2 * r); c.fill(); }
+                    else { c.beginPath(); c.ellipse(cx - Math.abs(e), cy - r, 2 * Math.abs(e), 2 * r); c.fill(); } }
+            }
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                text: { var p = parent.phase, n = p < 0.03 || p > 0.97 ? "New moon" : p < 0.22 ? "Waxing crescent" : p < 0.28 ? "First quarter" : p < 0.47 ? "Waxing gibbous" : p < 0.53 ? "Full moon" : p < 0.72 ? "Waning gibbous" : p < 0.78 ? "Last quarter" : "Waning crescent";
+                    var m = 60 - v.now.getMinutes(); return n + "  ·  " + (parent.red ? "red moon now" : "red moon in " + m + " min"); }
+                color: parent.red ? "#ff6b60" : Qt.rgba(1, 1, 1, 0.8); font.pixelSize: 15 * v.u
+                Behavior on color { ColorAnimation { duration: 900 } }
+            }
+        }
         Item { width: 1; height: 8 * v.u }
         Rectangle { width: 46 * v.u; height: Math.max(2, 3 * v.u); radius: 2; color: "white" }
         Item { width: 1; height: 8 * v.u }

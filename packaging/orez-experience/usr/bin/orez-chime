@@ -1,0 +1,13 @@
+#!/bin/bash
+# OREZ hour bell: a soft bell when the hour strikes (the Island rings it, with the red hour and the red moon).
+#   orez-chime play     ring it now (does nothing when it is off)
+#   orez-chime off|on   stop or start the bell
+set -u
+mark="$HOME/.config/orez/chime-off"; snd=/usr/share/orez/sounds/hour-bell.oga
+case "${1:-play}" in
+  off) mkdir -p "$(dirname "$mark")"; touch "$mark"; echo "hour bell off";;
+  on) rm -f "$mark"; echo "hour bell on";;
+  play) [ -e "$mark" ] && exit 0; [ -f "$snd" ] || exit 0
+        if command -v pw-play >/dev/null 2>&1; then exec pw-play --volume 0.55 "$snd"; elif command -v paplay >/dev/null 2>&1; then exec paplay --volume 36000 "$snd"; fi;;
+  *) echo "usage: orez-chime [play|on|off]" >&2; exit 2;;
+esac

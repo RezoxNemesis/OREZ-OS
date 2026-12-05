@@ -45,7 +45,7 @@ Item {
         interval: 1000; running: true; repeat: true
         onTriggered: {
             i.drift += 1;
-            var d = new Date(); if (d.getMinutes() === 0 && d.getSeconds() < 4 && i.lastChime !== d.getHours()) { i.lastChime = d.getHours(); i.clock = d; i.chimeLeft = 9; }
+            var d = new Date(); if (d.getMinutes() === 0 && d.getSeconds() < 4 && i.lastChime !== d.getHours()) { i.lastChime = d.getHours(); i.clock = d; i.chimeLeft = 9; i.act("orez-chime play"); }
             if (i.chimeLeft > 0) { i.chimeLeft -= 1; }
             i.pausedFor = (i.main && !i.main.playing) ? i.pausedFor + 1 : 0;
             if (i.announce > 0) { i.announce -= 1; }

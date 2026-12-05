@@ -1841,3 +1841,9 @@ Owner's report: with two apps side by side the Island stayed a big bar and hid t
 - Lock screen: kscreenlockerrc wallpaper set once to the film still (`lock-3.5.done`); the lock screen itself is still Plasma's.
 - Tested in the workspace (PySide6 6.12, offscreen, with stand-ins for SDDM's sddm/userModel/sessionModel/config/keyboard objects): login with one user (wrong then right password: shake, petals fall, then the red ring), two users (arrows), none (name field); FilmScene with two small test films through red in, hold and back; the splash through stages 0-6; postinst's sddm.conf edit and its undo on a sample file. The offscreen grabs of video came out blank, so the red wave itself was not seen, only its timing (p 0 -> 1 -> 0) and that the shader loaded.
 - NOT tested on hardware: SDDM loading the theme (check with `orez-greeter test` before rebooting), ksplash with the local package, the shader on the PC's Qt, the lock screen wallpaper keys.
+
+## 3.5.1 (5 Dec 2026): tonight's moon and the hour bell
+
+- Home clock (`HomeView.qml`): under the date, the real phase of the moon (drawn from the synodic month, reference new moon 2000-01-06 18:14 UTC) with its name, and "red moon in N min" / "red moon now" (red during the first five minutes of the hour, when the wallpaper's moon is red).
+- Hour bell: `/usr/share/orez/sounds/hour-bell.oga` (synthesised here with ffmpeg: bell partials with decay, 4.5 s). The Island rings it with the hour chime (`orez-chime play`, pw-play at 0.55, else paplay). `orez-chime off|on` (marker `~/.config/orez/chime-off`).
+- Tested: HomeView renders with the moon line (offscreen); the sound file plays here only as a file check. Not tested on hardware.
