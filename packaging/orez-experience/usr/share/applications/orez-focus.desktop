@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=OREZ Focus
+GenericName=Focus session
+Comment=25 quiet minutes: the Island counts down, notifications are silent (OREZ key: Meta+F)
+Exec=orez-focus 25
+Icon=chronometer
+Terminal=false
+Categories=Utility;
+StartupNotify=false
+X-KDE-Shortcuts=Meta+F

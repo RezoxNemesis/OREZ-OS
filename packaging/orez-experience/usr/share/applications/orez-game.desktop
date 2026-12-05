@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=OREZ Game Mode
+GenericName=Game Mode
+Comment=Give a game the whole PC; again to give it back (OREZ key: Meta+Shift+G)
+Exec=orez-game toggle
+Icon=applications-games
+Terminal=false
+Categories=Game;Utility;
+StartupNotify=false
+X-KDE-Shortcuts=Meta+Shift+G

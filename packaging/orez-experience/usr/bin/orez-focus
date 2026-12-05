@@ -1,0 +1,34 @@
+#!/bin/bash
+# OREZ Focus: a quiet work session. The Island counts it down, notifications stay silent,
+# and the hour bell rings once when it ends.
+#   orez-focus [minutes] [label]   start (default 25 minutes)
+#   orez-focus stop                end it now
+#   orez-focus status
+set -u
+st="${XDG_STATE_HOME:-$HOME/.local/state}/orez"; mkdir -p "$st"; mark="$st/focus.json"
+live() { python3 /usr/lib/orez/live.py "$@"; }
+note() { command -v notify-send >/dev/null 2>&1 && notify-send -a OREZ -i chronometer "$1" "${2:-}" || true; }
+stop_it() {
+  systemctl --user stop orez-focus-end.timer orez-focus-end.service >/dev/null 2>&1 || true
+  if [ -f "$mark" ]; then
+    grep -q '"dnd": true' "$mark" && live dnd off >/dev/null
+    rm -f "$mark"
+  fi
+  live timer stop >/dev/null 2>&1 || true
+}
+case "${1:-25}" in
+  stop) stop_it; echo "focus ended";;
+  status) [ -f "$mark" ] && cat "$mark" || echo '{"on": false}';;
+  end)  # called by the timer when the time is up
+        stop_it; orez-chime play >/dev/null 2>&1 & note "Focus done" "Well done. Take a short break.";;
+  ''|*[!0-9]*) echo "usage: orez-focus [minutes] [label] | stop | status" >&2; exit 2;;
+  *) m="$1"; shift; label="${*:-Focus}"
+     stop_it
+     wasdnd=$(live all 2>/dev/null | python3 -c 'import json,sys; print(json.load(sys.stdin)["toggles"].get("dnd", False))' 2>/dev/null || echo False)
+     if [ "$wasdnd" = "True" ]; then d=false; else d=true; live dnd on >/dev/null; fi
+     printf '{"on": true, "minutes": %s, "label": "%s", "since": %s, "dnd": %s}\n' "$m" "${label//\"/}" "$(date +%s)" "$d" > "$mark"
+     live timer start "$m" "$label" >/dev/null
+     systemd-run --user --quiet --collect --unit=orez-focus-end --on-active="${m}m" /usr/bin/orez-focus end >/dev/null 2>&1 || true
+     note "Focus · $m min" "Notifications are quiet until it ends."
+     echo "focus $m min";;
+esac

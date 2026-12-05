@@ -1,0 +1,3 @@
+#!/bin/sh
+# OREZ Studio: every OREZ setting in one place (Meta+Comma).
+exec python3 /usr/lib/orez/studio.py "$@"

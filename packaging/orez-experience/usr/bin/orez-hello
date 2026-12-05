@@ -1,0 +1,28 @@
+#!/bin/bash
+# OREZ welcome screen (after you sign in): your name and a soft welcome sound.
+#   orez-hello sound on|off     the welcome sound (on by default)
+#   orez-hello name "Vikas"     the name it greets you with
+#   orez-hello off|on           the whole welcome screen (off = Plasma's plain start)
+#   orez-hello get
+set -u
+cfg="$HOME/.config/orez"; mkdir -p "$cfg"
+sp="$HOME/.local/share/plasma/look-and-feel/org.orez.glass"
+write() {   # (re)writes your copy of the welcome screen's who.qml from the saved settings
+  local me snd=true
+  [ -d /usr/share/plasma/look-and-feel/org.orez.glass ] || return 0
+  me="$(cat "$cfg/welcome-name" 2>/dev/null)"
+  if [ -z "$me" ]; then me="$(getent passwd "$USER" | cut -d: -f5 | cut -d, -f1)"; me="${me%% *}"; [ -n "$me" ] || me="${USER^}"; fi
+  [ -e "$cfg/welcome-sound-off" ] && snd=false
+  mkdir -p "$sp" && cp -rf /usr/share/plasma/look-and-feel/org.orez.glass/. "$sp/"
+  printf 'import QtQuick\nQtObject { property string name: "%s"; property bool sound: %s }\n' "$(printf %s "$me" | tr -d '"\\')" "$snd" > "$sp/contents/splash/who.qml"
+}
+case "${1:-get}" in
+  write) write;;
+  sound) if [ "${2:-}" = off ]; then touch "$cfg/welcome-sound-off"; else rm -f "$cfg/welcome-sound-off"; fi; write; echo "welcome sound ${2:-on}";;
+  name) printf %s "${2:-}" | tr -d '"\\\n' | cut -c1-24 > "$cfg/welcome-name"; [ -s "$cfg/welcome-name" ] || rm -f "$cfg/welcome-name"; write; echo "name: ${2:-}";;
+  off) kwriteconfig6 --file ksplashrc --group KSplash --key Theme org.kde.breeze.desktop; echo "welcome screen off";;
+  on) write; kwriteconfig6 --file ksplashrc --group KSplash --key Engine KSplashQML; kwriteconfig6 --file ksplashrc --group KSplash --key Theme org.orez.glass; echo "welcome screen on";;
+  get) t=$(kreadconfig6 --file ksplashrc --group KSplash --key Theme 2>/dev/null)
+       printf '{"on": %s, "sound": %s, "name": "%s"}\n' "$([ "$t" = org.orez.glass ] && echo true || echo false)" "$([ -e "$cfg/welcome-sound-off" ] && echo false || echo true)" "$(cat "$cfg/welcome-name" 2>/dev/null)";;
+  *) sed -n '2,7p' "$0" >&2; exit 2;;
+esac

@@ -9,7 +9,9 @@ Runs as the user. No network unless the owner switched weather on.
   orez-live timer start <minutes> [label] | stop
   orez-live toggle night|creator|dnd
   orez-live phone ring|clip|files
-  orez-live set weather|daywall on|off
+  orez-live set weather|daywall|h24|seconds|gameAuto|hud|brief on|off
+  orez-live dnd on|off
+  orez-live brief
 """
 import json, os, shutil, subprocess, sys, time
 
@@ -28,11 +30,35 @@ def sh(cmd, t=4):
         return ''
 
 
+DEFAULTS = {'weather': False, 'daywall': False, 'h24': False, 'seconds': False, 'gameAuto': True, 'hud': True, 'brief': True}
+SETTABLE = tuple(DEFAULTS)
+
+
 def opts():
+    o = dict(DEFAULTS)
     try:
-        return json.load(open(os.path.join(CONF, 'live.json')))
+        o.update(json.load(open(os.path.join(CONF, 'live.json'))))
     except Exception:
-        return {'weather': False, 'daywall': False}
+        pass
+    return o
+
+
+def game():
+    """Game Mode as the Island needs it: on, since, title, and the GPU's temperature and memory while it is on."""
+    try:
+        g = json.load(open(os.path.join(STATE, 'game.json')))
+    except Exception:
+        return {'on': False}
+    out = {'on': True, 'since': g.get('since', 0), 'title': g.get('title', '')}
+    if have('nvidia-smi'):
+        def q():
+            v = sh(['nvidia-smi', '--query-gpu=temperature.gpu,memory.used,memory.total,utilization.gpu', '--format=csv,noheader,nounits'], 3).split('\n')[0].split(',')
+            try:
+                return {'temp': int(v[0]), 'memUsed': int(v[1]), 'memTotal': int(v[2]), 'util': int(v[3])}
+            except Exception:
+                return {}
+        out.update(cached('gpu.json', 4, q))
+    return out
 
 
 def cached(name, ttl, make):
@@ -262,6 +288,31 @@ def _weather():
     return {'ok': True, 'text': '%s, %s' % (t.replace('+', '').strip(), c.strip().lower())}
 
 
+def brief():
+    """The morning brief the Island shows once a day: the date, the weather (when it is on), yesterday's play time."""
+    now = time.localtime()
+    h = now.tm_hour
+    hello = 'Good morning' if 4 <= h < 12 else 'Good afternoon' if h < 17 else 'Good evening'
+    bits = [time.strftime('%A %-d %b', now)]
+    o = opts()
+    if o.get('weather'):
+        w = cached('weather.json', 1800, _weather)
+        if w.get('ok'):
+            bits.append(w['text'])
+    y = time.strftime('%Y-%m-%d', time.localtime(time.time() - 86400))
+    played = 0
+    try:
+        for line in open(os.path.join(STATE, 'game-log.jsonl')):
+            e = json.loads(line)
+            if time.strftime('%Y-%m-%d', time.localtime(e['end'])) == y:
+                played += e.get('minutes', 0)
+    except Exception:
+        pass
+    if played:
+        bits.append('played %s yesterday' % ('%d h %d min' % divmod(played, 60) if played >= 60 else '%d min' % played))
+    return {'title': hello, 'sub': '  ·  '.join(bits), 'day': time.strftime('%Y-%m-%d', now)}
+
+
 DAYWALL = [(5, 8, 'OREZ-Ink-RingDusk'), (8, 12, 'OREZ-Ink-CliffWanderer'), (12, 17, 'OREZ-Ink-VillageDay'),
            (17, 20, 'OREZ-Ink-GateOfWorlds'), (20, 24, 'OREZ-Ink-MoonTree'), (0, 5, 'OREZ-Ink-MoonRiver')]
 
@@ -305,13 +356,19 @@ def main():
         print(json.dumps(toggles(a[1] if len(a) > 1 else None)))
     elif a[0] == 'phone':
         print(json.dumps(phone(a[1] if len(a) > 1 else None)))
-    elif a[0] == 'set' and len(a) > 2 and a[1] in ('weather', 'daywall'):
+    elif a[0] == 'dnd' and len(a) > 1:
+        dnd_set(a[1] == 'on'); print(json.dumps({'dnd': dnd_get()}))
+    elif a[0] == 'set' and len(a) > 2 and a[1] in SETTABLE:
         o = opts(); o[a[1]] = (a[2] == 'on'); json.dump(o, open(os.path.join(CONF, 'live.json'), 'w'))
         if a[1] == 'daywall' and o['daywall']:
             try: os.remove(os.path.join(STATE, 'daywall.last'))
             except OSError: pass
             daywall()
         print(json.dumps(o))
+    elif a[0] == 'opts':
+        print(json.dumps(opts()))
+    elif a[0] == 'brief':
+        print(json.dumps(brief()))
     elif a[0] == 'home':
         o = opts(); out = {'opts': o, 'weather': {'ok': False}}
         if o.get('weather'):
@@ -324,7 +381,8 @@ def main():
         best = pl[0] if pl else None
         md = {'ok': bool(best), 'title': best['title'] if best else '', 'artist': best['artist'] if best else '', 'art': best['art'] if best else '',
               'playing': bool(best and best['playing']), 'pos': best['pos'] if best else 0, 'len': best['len'] if best else 0, 'player': best['id'] if best else ''}
-        print(json.dumps({'media': md, 'players': pl, 'timer': timer(), 'phone': phone(), 'toggles': toggles(), 'notices': cached('notices.json', 120, notices)}))
+        print(json.dumps({'media': md, 'players': pl, 'timer': timer(), 'phone': phone(), 'toggles': toggles(), 'notices': cached('notices.json', 120, notices),
+                          'game': game(), 'opts': opts()}))
 
 
 if __name__ == '__main__':

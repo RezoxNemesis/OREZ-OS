@@ -14,6 +14,8 @@ Rectangle {
     onStageChanged: { shown = done; if (stage >= 6) { leave.start(); } }
     Loader { id: who; source: "who.qml" }
     readonly property string name: who.item && who.item.name ? who.item.name : ""
+    // the welcome sound: a soft swell and a glass note as the ring closes (who.qml says whether it is on)
+    Loader { source: who.item && who.item.sound === true ? "Sound.qml" : "" }
     property var now: new Date()
 
     // the night behind, very dim, drifting closer

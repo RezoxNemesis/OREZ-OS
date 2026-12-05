@@ -7,6 +7,8 @@ Item {
     property string userName: ""
     property string weather: ""          // one short line, empty when weather is off
     property date now: new Date()
+    property bool h24: false             // 24-hour clock (OREZ Studio > Clock)
+    property bool seconds: false         // small seconds beside the minutes
     readonly property real u: Math.max(0.5, Math.min(width / 640, height / 300))
     function greeting() {
         var h = now.getHours();
@@ -57,7 +59,7 @@ Item {
                 onMnChanged: if (mn === 0) { strike.restart(); }
                 Text {
                     id: hTxt; transformOrigin: Item.Bottom
-                    text: { var h = v.now.getHours() % 12; return String(h === 0 ? 12 : h); }
+                    text: { if (v.h24) { var g = v.now.getHours(); return (g < 10 ? "0" : "") + g; } var h = v.now.getHours() % 12; return String(h === 0 ? 12 : h); }
                     color: Qt.rgba(1, 1 - 0.8 * hm.hotH, 1 - 0.83 * hm.hotH, 1); font.pixelSize: 66 * v.u; font.weight: hm.hotH > 0.5 ? Font.Normal : Font.Light
                     Behavior on color { ColorAnimation { duration: 900 } }
                     SequentialAnimation {
@@ -68,8 +70,9 @@ Item {
                 }
                 Text { text: ":"; color: "white"; font.pixelSize: 66 * v.u; font.weight: Font.Light; opacity: (v.now.getSeconds() % 2 === 0) ? 1 : 0.35; Behavior on opacity { NumberAnimation { duration: 450 } } }
                 Text { text: (hm.mn < 10 ? "0" : "") + hm.mn; color: Qt.rgba(1, 1 - 0.45 * hm.hotM, 1 - 0.5 * hm.hotM, 1); font.pixelSize: 66 * v.u; font.weight: Font.Light; Behavior on color { ColorAnimation { duration: 900 } } }
+                Text { visible: v.seconds; anchors.bottom: parent.bottom; anchors.bottomMargin: 12 * v.u; leftPadding: 6 * v.u; text: (v.now.getSeconds() < 10 ? "0" : "") + v.now.getSeconds(); color: Qt.rgba(1, 1, 1, 0.6); font.pixelSize: 22 * v.u; font.weight: Font.Light }
             }
-            Text { anchors.horizontalCenter: parent.horizontalCenter; text: v.now.getHours() < 12 ? "AM" : "PM"; color: "white"; font.pixelSize: 24 * v.u; font.weight: Font.Normal }
+            Text { visible: !v.h24; anchors.horizontalCenter: parent.horizontalCenter; text: v.now.getHours() < 12 ? "AM" : "PM"; color: "white"; font.pixelSize: 24 * v.u; font.weight: Font.Normal }
             Item { width: 1; height: 8 * v.u; visible: v.weather.length > 0 }
             Text { visible: v.weather.length > 0; anchors.horizontalCenter: parent.horizontalCenter; text: v.weather; color: Qt.rgba(1, 1, 1, 0.9); font.pixelSize: 14 * v.u; width: Math.min(implicitWidth, 170 * v.u); elide: Text.ElideRight }
         }

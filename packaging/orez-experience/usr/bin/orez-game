@@ -1,0 +1,3 @@
+#!/bin/sh
+# OREZ Game Mode (see: orez-game help)
+exec python3 /usr/lib/orez/game.py "$@"

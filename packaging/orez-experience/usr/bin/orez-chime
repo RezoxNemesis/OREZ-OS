@@ -1,13 +1,33 @@
 #!/bin/bash
-# OREZ hour bell: a soft bell when the hour strikes (the Island rings it, with the red hour and the red moon).
-#   orez-chime play     ring it now (does nothing when it is off)
-#   orez-chime off|on   stop or start the bell
+# OREZ hour bell: rings when the hour strikes (the Island rings it, with the red hour and the red moon).
+#   orez-chime play            ring it now (does nothing when it is off)
+#   orez-chime test            ring it even when it is off (for trying sounds)
+#   orez-chime off|on          stop or start the bell
+#   orez-chime sound bell|glass|bowl
+#   orez-chime volume 10..100
+#   orez-chime welcome         the sign-in welcome sound
+# Settings: ~/.config/orez/chime.conf (sound=, volume=)
 set -u
-mark="$HOME/.config/orez/chime-off"; snd=/usr/share/orez/sounds/hour-bell.oga
+dir="$HOME/.config/orez"; mark="$dir/chime-off"; conf="$dir/chime.conf"; S=/usr/share/orez/sounds
+sound=bell; volume=55
+[ -f "$conf" ] && . <(grep -E '^(sound|volume)=[a-z0-9]+$' "$conf")
+file() { case "$1" in glass) echo "$S/glass-chime.oga";; bowl) echo "$S/singing-bowl.oga";; welcome) echo "$S/welcome.wav";; *) echo "$S/hour-bell.oga";; esac; }
+save() { mkdir -p "$dir"; printf 'sound=%s\nvolume=%s\n' "$sound" "$volume" > "$conf"; }
+ring() {
+  f=$(file "$1"); [ -f "$f" ] || exit 0
+  v=$(awk -v v="$volume" 'BEGIN{printf "%.2f", v/100}')
+  if command -v pw-play >/dev/null 2>&1; then exec pw-play --volume "$v" "$f"
+  elif command -v paplay >/dev/null 2>&1; then exec paplay --volume "$((volume * 655))" "$f"; fi
+}
 case "${1:-play}" in
-  off) mkdir -p "$(dirname "$mark")"; touch "$mark"; echo "hour bell off";;
+  off) mkdir -p "$dir"; touch "$mark"; echo "hour bell off";;
   on) rm -f "$mark"; echo "hour bell on";;
-  play) [ -e "$mark" ] && exit 0; [ -f "$snd" ] || exit 0
-        if command -v pw-play >/dev/null 2>&1; then exec pw-play --volume 0.55 "$snd"; elif command -v paplay >/dev/null 2>&1; then exec paplay --volume 36000 "$snd"; fi;;
-  *) echo "usage: orez-chime [play|on|off]" >&2; exit 2;;
+  play) [ -e "$mark" ] && exit 0; ring "$sound";;
+  test) ring "${2:-$sound}";;
+  welcome) ring welcome;;
+  sound) case "${2:-}" in bell|glass|bowl) sound=$2; save; echo "bell sound: $sound";; *) echo "sounds: bell glass bowl" >&2; exit 2;; esac;;
+  volume) case "${2:-}" in ''|*[!0-9]*) echo "volume 10..100" >&2; exit 2;; esac
+          volume=$2; [ "$volume" -lt 10 ] && volume=10; [ "$volume" -gt 100 ] && volume=100; save; echo "bell volume: $volume";;
+  get) printf '{"on": %s, "sound": "%s", "volume": %s}\n' "$([ -e "$mark" ] && echo false || echo true)" "$sound" "$volume";;
+  *) echo "usage: orez-chime [play|test|on|off|sound NAME|volume N|get]" >&2; exit 2;;
 esac

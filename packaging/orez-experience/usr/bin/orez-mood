@@ -1,0 +1,56 @@
+#!/bin/bash
+# OREZ moods and accent colours: one command changes the whole feel of the desktop.
+#   orez-mood night     the full OREZ look: live wallpaper, glass blur, OREZ motion, red moon
+#   orez-mood calm      the same, slower and warmer: night light on, gentle singing-bowl bell, slower motion
+#   orez-mood lite      for an older or busy PC: still wallpaper, no blur or see-through, quick plain motion
+#   orez-mood accent ivory|sakura|moon|jade|ink|amber|violet|none
+#   orez-mood get       {"mood":..., "accent":...}
+set -u
+conf="$HOME/.config/orez"; mkdir -p "$conf"
+kw() { kwriteconfig6 --file kwinrc --group "$1" --key "$2" "$3"; }
+reload() { for q in qdbus6 qdbus-qt6 qdbus; do command -v "$q" >/dev/null 2>&1 && { "$q" org.kde.KWin /KWin reconfigure >/dev/null 2>&1; return; }; done; }
+anim() { kwriteconfig6 --file kdeglobals --group KDE --key AnimationDurationFactor "$1"; }
+acc() {   # the Island and the desktop clock read the accent from OREZ's settings file
+  python3 - "$1" "$conf/live.json" <<'P'
+import json, sys
+p = sys.argv[2]
+try: o = json.load(open(p))
+except Exception: o = {}
+o['accent'] = sys.argv[1]
+json.dump(o, open(p, 'w'))
+P
+}
+hex() { case "$1" in ivory) echo "#ECE6DA";; sakura) echo "#F2A7BB";; moon) echo "#D2353F";; jade) echo "#4FB38A";; ink) echo "#5B8DEF";; amber) echo "#E8A33D";; violet) echo "#A07CF0";; *) echo "";; esac; }
+case "${1:-get}" in
+  night|calm)
+    kw Plugins blurEnabled true; kw Plugins contrastEnabled true; kw Plugins translucencyEnabled true; kw Plugins orez_motionEnabled true
+    if [ "$1" = calm ]; then
+      anim 1.5; kw NightColor Active true; kw NightColor Mode Constant; orez-chime sound bowl >/dev/null
+    else
+      anim 1; kw NightColor Active false; orez-chime sound bell >/dev/null
+    fi
+    reload
+    [ -f "$conf/live-before-lite" ] && { orez-livewall "$(cat "$conf/live-before-lite")" >/dev/null 2>&1; rm -f "$conf/live-before-lite"; }
+    echo "$1" > "$conf/mood"; echo "mood: $1";;
+  lite)
+    kw Plugins blurEnabled false; kw Plugins contrastEnabled false; kw Plugins translucencyEnabled false; kw Plugins orez_motionEnabled false
+    kw Plugins dimscreenEnabled false; anim 0.5; reload
+    # remember which live scene was on, then show a still picture
+    s=$(grep -h '^Scene=' "$HOME/.config/plasma-org.kde.plasma.desktop-appletsrc" 2>/dev/null | tail -1 | cut -d= -f2)
+    grep -q 'wallpaperplugin=org.orez.live' "$HOME/.config/plasma-org.kde.plasma.desktop-appletsrc" 2>/dev/null && echo "${s:-1}" > "$conf/live-before-lite"
+    orez-livewall off >/dev/null 2>&1
+    echo lite > "$conf/mood"; echo "mood: lite";;
+  accent)
+    a="${2:-none}"; h=$(hex "$a")
+    if [ -z "$h" ]; then
+      kwriteconfig6 --file kdeglobals --group General --key AccentColor --delete
+      kwriteconfig6 --file kdeglobals --group General --key accentColorFromWallpaper false
+      cur=$(kreadconfig6 --file kdeglobals --group General --key ColorScheme); [ -n "$cur" ] && plasma-apply-colorscheme "$cur" >/dev/null 2>&1
+      rm -f "$conf/accent"; acc ""; echo "accent: none"
+    else
+      plasma-apply-colorscheme --accent-color "$h" >/dev/null 2>&1 || kwriteconfig6 --file kdeglobals --group General --key AccentColor "$h"
+      echo "$a" > "$conf/accent"; acc "$h"; echo "accent: $a $h"
+    fi;;
+  get) printf '{"mood": "%s", "accent": "%s"}\n' "$(cat "$conf/mood" 2>/dev/null || echo night)" "$(cat "$conf/accent" 2>/dev/null || echo none)";;
+  *) sed -n '2,7p' "$0" >&2; exit 2;;
+esac

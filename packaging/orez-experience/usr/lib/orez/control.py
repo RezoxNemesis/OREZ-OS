@@ -43,6 +43,8 @@ def creator_set(on):
         except Exception: pass
         if have('powerprofilesctl'): run(['powerprofilesctl', 'set', 'balanced'])
         if have('balooctl6'): run(['balooctl6', 'resume'])
+def game_get(): return os.path.exists(os.path.join(STATE, 'game.json')) if have('orez-game') else None
+def game_set(on): run(['orez-game', 'on' if on else 'off'])
 def look_get():
     if not have('plasma-apply-colorscheme') or not have('kreadconfig6'): return None
     return out(['kreadconfig6', '--file', 'kdeglobals', '--group', 'General', '--key', 'ColorScheme']) == 'OREZMono'
@@ -63,8 +65,8 @@ def vol_get():
     except Exception: return None
 def vol_set(v): run(['wpctl', 'set-volume', '-l', '1.0', '@DEFAULT_AUDIO_SINK@', f'{v}%'])
 
-TOGGLES = [('Wi-Fi', wifi_get, wifi_set), ('Bluetooth', bt_get, bt_set), ('Night light', night_get, night_set), ('Creator Mode', creator_get, creator_set), ('Glass look', look_get, look_set)]
-ACTIONS = [('Screenshot', ['orez-screenshot', 'full']), ('System status', ['orez-pulse', '--show']), ('Float video\nfrom a copied YouTube link', ['orez-float']), ('Claude side by side\n2 chat windows', ['orez-claude', '2']), ('Scene: Create\nBlender + VideoStudio', ['orez-scene', 'create']), ('Scene: Story\nBrave + Claude', ['orez-scene', 'story']), ('Scene: Play\nSteam', ['orez-scene', 'play']), ('New glass folder\non the desktop', ['orez-folder', 'new']), ('Live wallpaper\n5 moving scenes', ['orez-livewall']), ('Icon Studio', ['orez-icons']), ('Restore my bar', ['orez-dock', 'restore']), ('Clean broken dock icons', ['orez-dock', 'clean']), ('Check for update', ['orez-install-update']), ('Rescue', ['orez-rescue']), ('Settings', ['systemsettings'])]
+TOGGLES = [('Wi-Fi', wifi_get, wifi_set), ('Bluetooth', bt_get, bt_set), ('Night light', night_get, night_set), ('Creator Mode', creator_get, creator_set), ('Game Mode', game_get, game_set), ('Glass look', look_get, look_set)]
+ACTIONS = [('OREZ Studio\nmoods, colours, sounds', ['orez-studio']), ('Focus 25 min\nquiet, Island counts down', ['orez-focus', '25']), ('Screenshot', ['orez-screenshot', 'full']), ('System status', ['orez-pulse', '--show']), ('Float video\nfrom a copied YouTube link', ['orez-float']), ('Claude side by side\n2 chat windows', ['orez-claude', '2']), ('Scene: Create\nBlender + VideoStudio', ['orez-scene', 'create']), ('Scene: Story\nBrave + Claude', ['orez-scene', 'story']), ('Scene: Play\nSteam', ['orez-scene', 'play']), ('New glass folder\non the desktop', ['orez-folder', 'new']), ('Live wallpaper\n5 moving scenes', ['orez-livewall']), ('Icon Studio', ['orez-icons']), ('Restore my bar', ['orez-dock', 'restore']), ('Clean broken dock icons', ['orez-dock', 'clean']), ('Check for update', ['orez-install-update']), ('Rescue', ['orez-rescue']), ('Settings', ['systemsettings'])]
 CSS = """
 QWidget#root{background:#0c0c0d;border:1px solid #3a3a3c;border-radius:18px}
 QLabel{color:#f2f2f2} QLabel#sub{color:#8c8c8c;font-size:11px}
@@ -86,13 +88,13 @@ class Centre(QWidget):
         for i, (name, getter, setter) in enumerate(TOGGLES):
             b = QPushButton(name); b.clicked.connect(lambda _=False, i=i: self.toggle(i)); g.addWidget(b, i // 2, i % 2); self.btns.append(b)
         for j, (name, cmd) in enumerate(ACTIONS):
-            b = QPushButton(name); b.clicked.connect(lambda _=False, c=cmd: (spawn(c), self.hide())); g.addWidget(b, 3 + j // 2, j % 2)
+            b = QPushButton(name); b.clicked.connect(lambda _=False, c=cmd: (spawn(c), self.hide())); g.addWidget(b, (len(TOGGLES) + 1) // 2 + j // 2, j % 2)
             if not have(cmd[0]): b.setProperty('na', True); b.setEnabled(False)
         v.addLayout(g)
         h = QHBoxLayout(); self.vl = QLabel('Volume'); h.addWidget(self.vl); self.sl = QSlider(Qt.Horizontal); self.sl.setRange(0, 100); self.sl.valueChanged.connect(self.vol); h.addWidget(self.sl, 1); v.addLayout(h)
         cb = QPushButton('Close'); cb.clicked.connect(lambda: (self.hide(), QApplication.quit())); v.addWidget(cb)
-        s = QLabel('Glass look off brings the classic look back.  Meta+M: mini window.  Meta+Ctrl+Backspace: Rescue.'); s.setObjectName('sub'); s.setWordWrap(True); v.addWidget(s)
-        self.setStyleSheet(CSS); self.resize(420, 930); self.refresh()
+        s = QLabel('Meta+Comma: OREZ Studio.  Meta+F: focus.  Meta+Shift+G: Game Mode.  Meta+M: mini window.  Meta+Ctrl+Backspace: Rescue.'); s.setObjectName('sub'); s.setWordWrap(True); v.addWidget(s)
+        self.setStyleSheet(CSS); self.resize(420, 990); self.refresh()
     def refresh(self):
         for b, (name, getter, _) in zip(self.btns, TOGGLES):
             st = getter(); b.setProperty('on', bool(st)); b.setProperty('na', st is None); b.setEnabled(st is not None)

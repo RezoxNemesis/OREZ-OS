@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=OREZ Studio
+GenericName=OREZ settings
+Comment=Moods, accent colours, clock, wallpaper, sounds, games, focus and sign-in (OREZ key: Meta+Comma)
+Exec=orez-studio
+Icon=preferences-desktop-theme
+Terminal=false
+Categories=Settings;System;
+StartupNotify=true
+X-KDE-Shortcuts=Meta+,

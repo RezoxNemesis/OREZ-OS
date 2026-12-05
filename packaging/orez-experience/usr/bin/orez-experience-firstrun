@@ -40,8 +40,9 @@ $(cat /usr/share/orez/glass-fix.js)" 2>&1 | tr '\n' ' ')"
   if [ -d /usr/share/plasma/look-and-feel/org.orez.glass ] && command -v kwriteconfig6 >/dev/null 2>&1; then
     me="$(getent passwd "$USER" | cut -d: -f5 | cut -d, -f1)"; me="${me%% *}"; [ -n "$me" ] || me="${USER^}"
     sp="$HOME/.local/share/plasma/look-and-feel/org.orez.glass"
+    if command -v orez-hello >/dev/null 2>&1; then orez-hello write; else
     mkdir -p "$sp" && cp -rf /usr/share/plasma/look-and-feel/org.orez.glass/. "$sp/" \
-      && printf 'import QtQuick\nQtObject { property string name: "%s" }\n' "$(printf %s "$me" | tr -d '"\\')" > "$sp/contents/splash/who.qml"
+      && printf 'import QtQuick\nQtObject { property string name: "%s" }\n' "$(printf %s "$me" | tr -d '"\\')" > "$sp/contents/splash/who.qml"; fi
     if [ ! -e "$cfg/splash-3.5.done" ]; then
       kwriteconfig6 --file ksplashrc --group KSplash --key Engine KSplashQML
       kwriteconfig6 --file ksplashrc --group KSplash --key Theme org.orez.glass

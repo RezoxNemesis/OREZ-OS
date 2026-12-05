@@ -7,6 +7,9 @@
     <entry name="tasks" type="String">
       <default>[]</default>
     </entry>
+    <entry name="lastBrief" type="String">
+      <default></default>
+    </entry>
     <entry name="island" type="Bool">
       <default>true</default>
     </entry>

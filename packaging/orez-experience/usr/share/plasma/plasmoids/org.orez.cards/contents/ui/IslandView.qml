@@ -26,6 +26,14 @@ Item {
     property int lastChime: -1
     property var clock: new Date()
     property bool redMin: false                  // the first five minutes of the hour: the red moon is up
+    property var game: ({})                      // from orez-live: {on, since, title, temp, util, memUsed, memTotal}
+    property var opts: ({})                      // OREZ settings: hud, gameAuto, brief, h24
+    property var summary: null                   // the game that just ended: {title, minutes, todayMinutes}
+    property int summaryLeft: 0
+    property var brief: null                     // the morning brief: {title, sub}
+    property int briefLeft: 0
+    readonly property bool h24: opts.h24 === true
+    readonly property color accent: (opts.accent && String(opts.accent).length === 7) ? opts.accent : "#ffffff"   // OREZ Studio > Look > Accent
     signal playerAct(string id, string what, string arg)
     signal timerAct(string what, string arg)
     signal act(string cmd)
@@ -46,19 +54,29 @@ Item {
         interval: 1000; running: true; repeat: true
         onTriggered: {
             i.drift += 1;
-            var d = new Date(); if (d.getMinutes() === 0 && d.getSeconds() < 4 && i.lastChime !== d.getHours()) { i.lastChime = d.getHours(); i.clock = d; i.chimeLeft = 9; if (!i.fullscreen) { i.act("orez-chime play"); } }
+            var d = new Date(); if (d.getMinutes() === 0 && d.getSeconds() < 4 && i.lastChime !== d.getHours()) { i.lastChime = d.getHours(); i.clock = d; i.chimeLeft = 9; if (!i.fullscreen && i.game.on !== true) { i.act("orez-chime play"); } }
             if (i.chimeLeft > 0) { i.chimeLeft -= 1; }
             i.redMin = d.getMinutes() < 5;
             i.pausedFor = (i.main && !i.main.playing) ? i.pausedFor + 1 : 0;
             if (i.announce > 0) { i.announce -= 1; }
             if (i.noteLeft > 0) { i.noteLeft -= 1; }
             if (i.creatorLeft > 0) { i.creatorLeft -= 1; }
+            if (i.summaryLeft > 0) { i.summaryLeft -= 1; }
+            if (i.briefLeft > 0 && !hover.hovered) { i.briefLeft -= 1; }
             i.away = hover.hovered ? 0 : i.away + 1;
             if (i.woken > 0 && !hover.hovered) { i.woken -= 1; }
             if (i.expanded && i.away >= 5) { i.expanded = false; }      // the panel folds back 5 s after the mouse leaves
         }
     }
 
+    function hm(min) { min = Math.max(0, Math.round(min)); return min >= 60 ? Math.floor(min / 60) + " h " + (min % 60) + " min" : min + " min"; }
+    function hourText(d) { var h = d.getHours(); if (i.h24) { return (h < 10 ? "0" : "") + h; } h = h % 12; return String(h === 0 ? 12 : h); }
+    readonly property int playMin: game.on === true ? Math.max(0, Math.floor((clock2.getTime() / 1000 - (game.since || 0)) / 60)) : 0
+    property var clock2: new Date()
+    Timer { interval: 30000; running: i.game.on === true; repeat: true; onTriggered: i.clock2 = new Date() }
+    onGameChanged: clock2 = new Date()
+    function showSummary(s) { summary = s; summaryLeft = 12; dismissed = ""; }
+    function showBrief(b) { brief = b; briefLeft = 12; dismissed = ""; }
     function fmt(s) { s = Math.max(0, Math.round(s)); var m = Math.floor(s / 60), r = s % 60; return m + ":" + (r < 10 ? "0" : "") + r; }
     function posOf(p) { return Math.min(p.len > 0 ? p.len : 1e9, p.pos + (p.playing ? drift : 0)); }
     readonly property var main: players.length > 0 ? players[0] : null
@@ -70,13 +88,18 @@ Item {
     onExpandedChanged: if (expanded) { away = 0; }
     onFrontTitleChanged: if (expanded && away >= 2) { expanded = false; }      // you went to work in another window: the panel folds
     readonly property string key: item ? item.kind + "|" + item.title : ""
+    readonly property string kind: item ? item.kind : ""
     onKeyChanged: if (dismissed !== "" && key !== "" && key !== dismissed) { dismissed = ""; }
 
     // What the Island has to say right now, or null. Things that are over step aside by themselves:
     // paused for 20 s -> gone until it plays again; an update note shows 14 s; Creator Mode 8 s.
     readonly property var item: {
-        if (chimeLeft > 0) { var hh = clock.getHours() % 12; if (hh === 0) { hh = 12; } var ap = clock.getHours() < 12 ? "AM" : "PM"; return { kind: "hour", ring: 1, title: '<font color="#ff3b30"><b>' + hh + '</b></font>:00 ' + ap, sub: "the red moon is up  ·  until " + hh + ":05", glyph: "◐", short: hh + ":00" }; }   // on the stroke of every hour, the hour in red
+        if (chimeLeft > 0) { var hh = hourText(clock); var ap = i.h24 ? "" : (clock.getHours() < 12 ? " AM" : " PM"); return { kind: "hour", ring: 1, title: '<font color="#ff3b30"><b>' + hh + '</b></font>:00' + ap, sub: "the red moon is up  ·  until " + hh + ":05", glyph: "◐", short: hh + ":00" }; }   // on the stroke of every hour, the hour in red
+        if (game.on === true && fullscreen && opts.hud !== false) { return { kind: "hud", ring: (game.util || gpu) / 100, title: "Game", sub: "", glyph: "", short: hudText }; }   // over a full-screen game: a tiny glass HUD
+        if (summary && summaryLeft > 0) { return { kind: "summary", ring: 1, title: "You played " + hm(summary.minutes), sub: (summary.title ? summary.title + "  ·  " : "") + "today " + hm(summary.todayMinutes || summary.minutes), glyph: "🎮", short: hm(summary.minutes) }; }
         if (timer.active === true) { var left = Math.max(0, (timer.left || 0) - drift); return { kind: "timer", ring: timer.total > 0 ? 1 - left / timer.total : 0, title: timer.label || "Timer", sub: fmt(left) + " left", glyph: "⏱", short: fmt(left) }; }
+        if (game.on === true) { return { kind: "game", ring: (game.util || gpu) / 100, title: "Game Mode  ·  " + hm(playMin), sub: (game.title ? game.title + "  ·  " : "") + "full power, notifications quiet" + (game.temp ? "  ·  GPU " + game.temp + "°C" : ""), glyph: "🎮", short: hm(playMin) }; }
+        if (brief && briefLeft > 0) { return { kind: "brief", ring: 1, title: brief.title, sub: brief.sub, glyph: "☀", short: "" }; }
         if (busyFor >= 45) { return { kind: "work", ring: gpu / 100, title: "Heavy work on the GPU", sub: Math.round(gpu) + "% for " + (busyFor >= 120 ? Math.round(busyFor / 60) + " min" : busyFor + " s"), glyph: String(Math.round(gpu)), short: Math.round(gpu) + "%" }; }
         if (main && (main.playing || pausedFor < 20 || expanded)) { return { kind: "media", ring: main.len > 0 ? Math.min(1, posOf(main) / main.len) : 0, title: main.title, sub: (main.artist ? main.artist + "  ·  " : "") + main.app + (main.playing ? "" : "  ·  paused"), glyph: "♪", short: "" }; }
         if (note && noteLeft > 0) { return { kind: "note", ring: 1, title: note.t, sub: "click to install", glyph: "↓", cmd: note.c, short: "" }; }
@@ -107,7 +130,9 @@ Item {
     readonly property bool calm: item !== null && item.kind === "media" && announce === 0 && away >= 25
     readonly property bool resting: item !== null && item.kind !== "note" && woken === 0
         && ((item.kind === "media" && playerOnScreen) || maximized || covered || calm)
-    readonly property string mode: expanded ? "panel" : (item === null || fullscreen || (dismissed !== "" && dismissed === key)) ? "hidden"
+    readonly property string hudText: (game.util !== undefined ? game.util : Math.round(gpu)) + "%" + (game.temp ? "  " + game.temp + "°" : "") + "  " + hm(playMin)
+    readonly property string mode: expanded ? "panel" : (item !== null && item.kind === "hud") ? "mini"
+        : (item === null || fullscreen || (dismissed !== "" && dismissed === key)) ? "hidden"
         : (tight && woken === 0 && item.kind !== "note") ? "sliver" : resting ? "mini" : "pill"
     property string shape: "pill"                // the last visible mode, so it keeps its form while fading out
     function rank(m) { return m === "panel" ? 3 : m === "pill" ? 2 : m === "mini" ? 1 : 0; }
@@ -156,6 +181,21 @@ Item {
             NumberAnimation { target: redGlow; property: "v"; to: 0.95; duration: 1800; easing.type: Easing.InOutSine }
             NumberAnimation { target: redGlow; property: "v"; to: 0.4; duration: 1800; easing.type: Easing.InOutSine } }
     }
+    // a sweep of light across the glass when the Island starts saying something new
+    Item {
+        anchors.fill: parent; clip: true; visible: i.shape === "pill"
+        Rectangle {
+            id: sweep; width: 90; height: parent.height * 2; rotation: 20; y: -parent.height / 2; x: -160; opacity: 0.0
+            gradient: Gradient { orientation: Gradient.Horizontal
+                GradientStop { position: 0; color: "transparent" } GradientStop { position: 0.5; color: Qt.rgba(1, 1, 1, 0.22) } GradientStop { position: 1; color: "transparent" } }
+        }
+        Connections { target: i; function onKindChanged() { if (i.kind !== "" && i.kind !== "media") { sweepRun.restart(); } } }
+        ParallelAnimation {
+            id: sweepRun
+            NumberAnimation { target: sweep; property: "x"; from: -160; to: body.width + 60; duration: 900; easing.type: Easing.InOutCubic }
+            SequentialAnimation { NumberAnimation { target: sweep; property: "opacity"; to: 1; duration: 150 } PauseAnimation { duration: 600 } NumberAnimation { target: sweep; property: "opacity"; to: 0; duration: 150 } }
+        }
+    }
     // something new while it rests: the outline breathes instead of the pill jumping out over your window
     Rectangle {
         anchors.fill: parent; radius: Math.min(i.rad, height / 2); color: "transparent"; border.width: 2; border.color: "white"; opacity: 0
@@ -178,7 +218,7 @@ Item {
             onFChanged: requestPaint()
             onPaint: { var c = getContext("2d"); c.reset();
                 c.lineWidth = 1.5; c.strokeStyle = "rgba(255,255,255,0.35)"; c.beginPath(); c.arc(13, 13, 10, 0, Math.PI * 2); c.stroke();
-                c.lineWidth = 3; c.lineCap = "round"; c.strokeStyle = "#fff"; c.beginPath(); c.arc(13, 13, 10, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0.01, f)); c.stroke(); }
+                c.lineWidth = 3; c.lineCap = "round"; c.strokeStyle = String(i.accent); c.beginPath(); c.arc(13, 13, 10, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0.01, f)); c.stroke(); }
         }
         Text { id: mt; x: 42; anchors.verticalCenter: parent.verticalCenter; visible: text !== ""; text: i.item ? i.item.short : ""; color: "white"; font.pixelSize: 14; font.weight: Font.DemiBold }
         // three bars that move while something plays
@@ -214,9 +254,10 @@ Item {
             id: ring; x: 12; width: 44; height: 44; anchors.verticalCenter: parent.verticalCenter
             property real f: i.item ? i.item.ring : 0
             onFChanged: requestPaint()
+            Connections { target: i; function onAccentChanged() { ring.requestPaint(); mring.requestPaint(); } }
             onPaint: { var c = getContext("2d"); c.reset(); var r = 17, cx = 22, cy = 22;
                 c.lineWidth = 2; c.strokeStyle = "rgba(255,255,255,0.35)"; c.beginPath(); c.arc(cx, cy, r, 0, Math.PI * 2); c.stroke();
-                c.lineWidth = 4.5; c.lineCap = "round"; c.strokeStyle = "#fff"; c.beginPath(); c.arc(cx, cy, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0.01, f)); c.stroke(); }
+                c.lineWidth = 4.5; c.lineCap = "round"; c.strokeStyle = String(i.accent); c.beginPath(); c.arc(cx, cy, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0.01, f)); c.stroke(); }
             Text { anchors.centerIn: parent; color: "white"; font.pixelSize: 13; text: i.item ? i.item.glyph : "" }
         }
         Rectangle { x: 66; width: 1; height: 34; anchors.verticalCenter: parent.verticalCenter; color: Qt.rgba(1, 1, 1, 0.4) }
@@ -332,6 +373,25 @@ Item {
             }
         }
 
+        // modes: Game Mode, Focus, Quiet
+        Item {
+            width: panel.width - 40; height: 52
+            Rectangle { anchors.fill: parent; radius: 20; color: Qt.rgba(1, 1, 1, 0.06); border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.22) }
+            Text { x: 16; anchors.verticalCenter: parent.verticalCenter; text: i.game.on === true ? "🎮  Playing  " + i.hm(i.playMin) : "Modes"; color: "white"; font.pixelSize: 15 }
+            Row {
+                anchors.right: parent.right; anchors.rightMargin: 12; anchors.verticalCenter: parent.verticalCenter; spacing: 8
+                Repeater {
+                    model: [{ n: i.game.on === true ? "End game" : "Game", c: "orez-game toggle", on: i.game.on === true },
+                            { n: "Focus 25", c: "orez-focus 25", on: false }, { n: "Focus 50", c: "orez-focus 50", on: false },
+                            { n: "Quiet", c: "orez-live toggle dnd", on: i.toggles.dnd === true }]
+                    Rectangle {
+                        width: mt2.implicitWidth + 24; height: 32; radius: 16; color: modelData.on ? "white" : (gm.containsMouse ? Qt.rgba(1, 1, 1, 0.2) : "transparent"); border.width: 1.2; border.color: Qt.rgba(1, 1, 1, 0.7)
+                        Text { id: mt2; anchors.centerIn: parent; text: modelData.n; color: modelData.on ? "black" : "white"; font.pixelSize: 13 }
+                        MouseArea { id: gm; anchors.fill: parent; hoverEnabled: true; onClicked: i.act(modelData.c) }
+                    }
+                }
+            }
+        }
         // timer
         Item {
             width: panel.width - 40; height: 52

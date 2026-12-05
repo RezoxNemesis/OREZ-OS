@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=OREZ Game HUD
+GenericName=Game HUD on or off
+Comment=Show or hide the small strip over games (OREZ key: Meta+G)
+Exec=orez-game hud toggle
+Icon=applications-games
+Terminal=false
+Categories=Game;Utility;
+StartupNotify=false
+X-KDE-Shortcuts=Meta+G
