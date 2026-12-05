@@ -1,0 +1,72 @@
+#!/bin/bash
+# OREZ in the browser: OREZ Tube (YouTube in the OREZ look, with its palette, notes, filters, speed and focus)
+# and the OREZ Glass browser theme, for Brave and the other Chromium browsers on this PC.
+#   orez-browser setup    the browsers' launchers (menu, bar, YouTube web app) start with both loaded
+#   orez-browser undo     back to plain launchers
+#   orez-browser status
+# It only adds a start option to your own copies of the launchers (in ~/.local/share/applications);
+# the browsers themselves are not changed. (Flatpak and Snap browsers cannot read /usr/share/orez; use Load unpacked there.) Close the browser fully and open it again after setup.
+set -u
+EXT="/usr/share/orez/browser/orez-tube,/usr/share/orez/browser/orez-theme"
+FLAG="--load-extension=$EXT"
+APPS="$HOME/.local/share/applications"; BK="$HOME/.local/share/orez/browser-backup"
+mkdir -p "$APPS" "$BK"
+IDS="brave-browser.desktop brave_brave.desktop google-chrome.desktop chromium.desktop chromium-browser.desktop chromium_chromium.desktop vivaldi-stable.desktop microsoft-edge.desktop opera.desktop"
+DIRS="/usr/share/applications /var/lib/snapd/desktop/applications"
+
+addflag() {   # file -> every Exec= line that starts a Chromium browser gets the flag (once)
+  python3 - "$1" "$FLAG" <<'P'
+import re, sys
+p, flag = sys.argv[1], sys.argv[2]
+out = []
+for line in open(p, encoding='utf-8', errors='replace').read().split('\n'):
+    if line.startswith('Exec=') and '--load-extension=' not in line and re.search(r'(brave|chrom|vivaldi|edge|opera)', line, re.I):
+        parts = line[5:].split(' ')
+        i = 0
+        if parts and parts[0] == 'env':          # env VAR=value ... program
+            i = 1
+            while i < len(parts) and '=' in parts[i] and not parts[i].startswith('-'):
+                i += 1
+        parts.insert(i + 1, flag)                 # right after the program
+        line = 'Exec=' + ' '.join(parts)
+    out.append(line)
+txt = '\n'.join(out)
+if 'X-OREZ-Browser=' not in txt:
+    txt = txt.replace('[Desktop Entry]\n', '[Desktop Entry]\nX-OREZ-Browser=1\n', 1)
+open(p, 'w', encoding='utf-8').write(txt)
+P
+}
+
+case "${1:-status}" in
+  setup)
+    n=0
+    for id in $IDS; do
+      src=""; for d in $DIRS; do [ -f "$d/$id" ] && { src="$d/$id"; break; }; done
+      [ -n "$src" ] || continue
+      dst="$APPS/$id"
+      if [ -f "$dst" ] && ! grep -q '^X-OREZ-Browser=' "$dst"; then cp --update=none "$dst" "$BK/$id"; else cp -f "$src" "$dst"; fi
+      addflag "$dst"; n=$((n + 1)); echo "browser: $id"
+    done
+    # installed web apps (the YouTube app and others) made by these browsers
+    for f in "$APPS"/brave-*.desktop "$APPS"/chrome-*.desktop "$APPS"/chromium-*.desktop "$APPS"/vivaldi-*.desktop "$APPS"/msedge-*.desktop; do
+      [ -f "$f" ] || continue
+      grep -q "^X-OREZ-Browser=" "$f" && continue; cp --update=none "$f" "$BK/$(basename "$f")"
+      addflag "$f"; n=$((n + 1)); echo "web app: $(grep -m1 '^Name=' "$f" | cut -d= -f2)"
+    done
+    command -v kbuildsycoca6 >/dev/null 2>&1 && kbuildsycoca6 >/dev/null 2>&1
+    echo "done: $n launchers. Close the browser fully (also from the tray) and open it again."
+    echo "If YouTube does not change: in the browser open the Extensions page, turn on Developer mode, Load unpacked, and pick /usr/share/orez/browser/orez-tube (and orez-theme).";;
+  undo)
+    for f in "$APPS"/*.desktop; do
+      [ -f "$f" ] && grep -q '^X-OREZ-Browser=' "$f" || continue
+      b="$BK/$(basename "$f")"
+      if [ -f "$b" ]; then mv -f "$b" "$f"; else rm -f "$f"; fi
+      echo "plain again: $(basename "$f")"
+    done
+    command -v kbuildsycoca6 >/dev/null 2>&1 && kbuildsycoca6 >/dev/null 2>&1
+    echo "done. Close the browser fully and open it again.";;
+  status)
+    c=$(grep -l '^X-OREZ-Browser=' "$APPS"/*.desktop 2>/dev/null | wc -l)
+    printf '{"on": %s, "launchers": %s}\n' "$([ "$c" -gt 0 ] && echo true || echo false)" "$c";;
+  *) sed -n '2,8p' "$0" >&2; exit 2;;
+esac

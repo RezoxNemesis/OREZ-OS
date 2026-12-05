@@ -66,6 +66,8 @@ $(cat /usr/share/orez/glass-fix.js)" 2>&1 | tr '\n' ' ')"
     echo done > "$cfg/focus-3.6.done"
     "$qd" org.kde.KWin /KWin reconfigure >/dev/null 2>&1
   fi
+  # 3.8: OREZ Tube (YouTube) and the OREZ Glass theme in the Chromium browsers, once; OREZ Studio > Apps or `orez-browser undo` takes it back
+  if [ ! -e "$cfg/browser-3.8.done" ] && command -v orez-browser >/dev/null 2>&1; then orez-browser setup >/dev/null 2>&1; echo done > "$cfg/browser-3.8.done"; fi
   # 3.5: the hour's red moon on the film wallpaper, once the red film is on this PC (orez-livewall redmoon off stops it)
   [ -e "$HOME/.config/orez/redmoon" ] || orez-livewall redmoon on >/dev/null 2>&1 || true
   # notices appear bottom-right; "close to the bell" put them half off the screen beside the small left bar

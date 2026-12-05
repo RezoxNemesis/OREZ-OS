@@ -3,7 +3,7 @@
 
 Each control runs one ordinary OREZ command (orez-mood, orez-chime, orez-livewall, orez-game, orez-focus,
 orez-hello, orez-greeter, orez-live set ...), so everything here can also be done from a terminal.
-  orez-studio [page]            open (pages: look clock wallpaper sound games focus signin keys)
+  orez-studio [page]            open (pages: look clock wallpaper sound games focus signin apps keys)
   orez-studio --snapshot DIR    save a picture of every page (for checking)
 """
 import json, os, shutil, subprocess, sys, time
@@ -147,7 +147,7 @@ QScrollArea{background:transparent;border:none} QScrollBar:vertical{width:8px;ba
 """
 
 PAGES = [('look', '◐  Look'), ('clock', '◷  Clock'), ('wallpaper', '❀  Wallpaper'), ('sound', '♪  Sound'),
-         ('games', '▶  Games'), ('focus', '◎  Focus'), ('signin', '⌂  Sign-in'), ('keys', '⌘  Shortcuts')]
+         ('games', '▶  Games'), ('focus', '◎  Focus'), ('signin', '⌂  Sign-in'), ('apps', '▣  Apps'), ('keys', '⌘  Shortcuts')]
 ACCENTS = [('none', None), ('ivory', '#ECE6DA'), ('sakura', '#F2A7BB'), ('moon', '#D2353F'), ('jade', '#4FB38A'), ('ink', '#5B8DEF'), ('amber', '#E8A33D'), ('violet', '#A07CF0')]
 
 
@@ -371,6 +371,24 @@ class Studio(QWidget):
         ed = QLineEdit(w.get('name', '')); ed.setPlaceholderText('your first name'); ed.setFixedWidth(200)
         ed.editingFinished.connect(lambda: spawn(['orez-hello', 'name', ed.text().strip()]))
         self.row(cv, 'Your name', 'The welcome screen greets you with it. Empty: the name of your account.', ed)
+        p.v.addStretch(1)
+        return p
+
+    def page_apps(self):
+        p = self.page('Apps', 'OREZ in the apps you use most.')
+        on = js(['orez-browser', 'status'], {}).get('on', False) if have('orez-browser') else False
+        cv = self.card(p, 'YouTube and the browser')
+        self.row(cv, 'OREZ Tube and OREZ Glass', 'YouTube in the OREZ look, and the black glass theme for Brave, Chrome, Chromium, Vivaldi, Edge and the YouTube web app. Close the browser fully and open it again after switching.',
+                 Switch(on, lambda v: spawn(['orez-browser', 'setup' if v else 'undo'])))
+        for k, what in [('Alt + K', 'Palette: search with filters, switch YouTube tabs, go to History, Watch later, Studio'), ('Alt + N', 'Notes pinned to the moment in the video; copy them as chapters'),
+                        ('[  ]  \\', 'Speed in small steps (remembered per channel), back to 1×'), ('↑ past 100 %', 'Volume boost up to 300 %'), ('Alt + Z', 'Focus: no recommendations, comments or end cards'),
+                        ('Alt + C', 'Cinema: the page goes dark around the video'), ('Alt + S', 'Save the frame as a picture'), ('Alt + L', 'Loop a part: A, then B, then off')]:
+            l = QLabel(k); l.setStyleSheet('font-family:monospace;color:#ffffff;background:rgba(255,255,255,0.08);border-radius:8px;padding:4px 10px')
+            self.row(cv, what, None, l)
+        cv = self.card(p, 'On YouTube Studio')
+        self.row(cv, 'Snippets', 'In a title or description box: a ✎ button inserts your saved lines (credits, links, hashtags), and turns your notes on that video into chapters.', None)
+        cv = self.card(p, 'VideoStudio')
+        self.row(cv, 'OREZ look', 'VideoStudio follows OREZ by itself (black and white glass, the red hour). Change it in VideoStudio: Settings, Look.', None)
         p.v.addStretch(1)
         return p
 

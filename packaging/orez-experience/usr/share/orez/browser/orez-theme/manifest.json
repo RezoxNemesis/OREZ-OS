@@ -1,0 +1,29 @@
+{
+  "manifest_version": 3,
+  "name": "OREZ Glass",
+  "version": "1.0.0",
+  "description": "The OREZ black-and-white glass look for the browser's own frame, tabs and new tab page.",
+  "theme": {
+    "images": { "theme_ntp_background": "images/ntp.jpg" },
+    "colors": {
+      "frame": [8, 8, 10],
+      "frame_inactive": [14, 14, 16],
+      "frame_incognito": [4, 4, 5],
+      "toolbar": [22, 22, 25],
+      "tab_text": [242, 242, 242],
+      "tab_background_text": [150, 150, 156],
+      "tab_background_text_inactive": [110, 110, 116],
+      "bookmark_text": [214, 214, 218],
+      "ntp_background": [6, 6, 7],
+      "ntp_text": [242, 242, 242],
+      "ntp_link": [200, 200, 205],
+      "button_background": [255, 255, 255, 0],
+      "toolbar_button_icon": [230, 230, 232],
+      "toolbar_text": [242, 242, 242],
+      "omnibox_background": [12, 12, 14],
+      "omnibox_text": [242, 242, 242]
+    },
+    "tints": { "buttons": [0, 0, 1] },
+    "properties": { "ntp_background_alignment": "center", "ntp_background_repeat": "no-repeat" }
+  }
+}

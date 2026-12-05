@@ -1,0 +1,217 @@
+/* OREZ Tube: YouTube in the OREZ look. Everything sits under html.orez, so turning the look off in the popup brings plain YouTube back. */
+
+/* ---------- colours: YouTube's own theme variables, in OREZ black and white glass */
+html.orez, html.orez[dark], html.orez:not(.style-scope), html.orez[dark]:not(.style-scope) {
+  --orez-red: #e0322b;
+  --orez-line: rgba(255, 255, 255, 0.10);
+  --orez-line-2: rgba(255, 255, 255, 0.22);
+  --orez-glass: rgba(14, 14, 16, 0.72);
+  --yt-spec-base-background: #060607;
+  --yt-spec-raised-background: #0e0e10;
+  --yt-spec-menu-background: rgba(18, 18, 20, 0.94);
+  --yt-spec-inverted-background: #f2f2f2;
+  --yt-spec-general-background-a: #060607;
+  --yt-spec-general-background-b: #0b0b0c;
+  --yt-spec-general-background-c: #111113;
+  --yt-spec-brand-background-solid: #060607;
+  --yt-spec-brand-background-primary: rgba(8, 8, 10, 0.78);
+  --yt-spec-brand-background-secondary: rgba(12, 12, 14, 0.9);
+  --yt-spec-badge-chip-background: rgba(255, 255, 255, 0.07);
+  --yt-spec-10-percent-layer: rgba(255, 255, 255, 0.10);
+  --yt-spec-outline: rgba(255, 255, 255, 0.14);
+  --yt-spec-text-primary: #f2f2f2;
+  --yt-spec-text-secondary: #9a9aa0;
+  --yt-spec-call-to-action: #f2f2f2;
+  --yt-spec-themed-blue: #f2f2f2;
+  --yt-spec-static-brand-red: #e0322b;
+  --yt-spec-suggested-action: rgba(255, 255, 255, 0.08);
+  --yt-spec-touch-response: rgba(255, 255, 255, 0.18);
+  --yt-spec-icon-active-other: #f2f2f2;
+  --yt-spec-icon-inactive: #b8b8bd;
+}
+html.orez body { background: #060607 !important; }
+html.orez ::selection { background: rgba(255, 255, 255, 0.85); color: #000; }
+html.orez ::-webkit-scrollbar { width: 9px; height: 9px; }
+html.orez ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.16); border-radius: 9px; border: 2px solid transparent; background-clip: padding-box; }
+html.orez ::-webkit-scrollbar-thumb:hover { background-color: rgba(255, 255, 255, 0.32); }
+html.orez ::-webkit-scrollbar-track { background: transparent; }
+
+/* ---------- top bar: frosted glass with a hairline */
+html.orez #masthead-container, html.orez ytd-masthead, html.orez #background.ytd-masthead {
+  background: rgba(6, 6, 8, 0.72) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(1.3); backdrop-filter: blur(22px) saturate(1.3);
+}
+html.orez #masthead-container { border-bottom: 1px solid var(--orez-line); }
+/* the search box: a glass pill */
+html.orez ytd-searchbox #container.ytd-searchbox, html.orez .ytSearchboxComponentInputBox, html.orez yt-searchbox .ytSearchboxComponentInputBox {
+  background: rgba(255, 255, 255, 0.05) !important; border: 1px solid var(--orez-line-2) !important; border-radius: 22px 0 0 22px !important; box-shadow: none !important;
+}
+html.orez ytd-searchbox #search-icon-legacy, html.orez .ytSearchboxComponentSearchButton {
+  background: rgba(255, 255, 255, 0.10) !important; border: 1px solid var(--orez-line-2) !important; border-left: none !important; border-radius: 0 22px 22px 0 !important;
+}
+html.orez .ytSearchboxComponentInputBoxHasFocus, html.orez ytd-searchbox[has-focus] #container { border-color: rgba(255, 255, 255, 0.7) !important; box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.07) !important; }
+html.orez .ytSearchboxComponentSuggestionsContainer, html.orez .sbdd_b, html.orez tp-yt-iron-dropdown #contentWrapper > * {
+  background: rgba(16, 16, 18, 0.94) !important; border: 1px solid var(--orez-line-2) !important; border-radius: 18px !important;
+  -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px); box-shadow: 0 18px 50px rgba(0, 0, 0, 0.6) !important;
+}
+
+/* ---------- side guide */
+html.orez tp-yt-app-drawer #contentContainer, html.orez #guide-content, html.orez ytd-mini-guide-renderer { background: #060607 !important; }
+html.orez ytd-guide-entry-renderer[active] tp-yt-paper-item, html.orez ytd-guide-entry-renderer[active] a { background: rgba(255, 255, 255, 0.10) !important; border-radius: 12px; }
+html.orez ytd-guide-entry-renderer tp-yt-paper-item:hover { border-radius: 12px; }
+html.orez ytd-guide-section-renderer { border-color: var(--orez-line) !important; }
+
+/* ---------- chips (topic filters on home, under a video): pills with a hairline */
+html.orez yt-chip-cloud-chip-renderer, html.orez .ytChipShapeChip {
+  background: rgba(255, 255, 255, 0.05) !important; border: 1px solid var(--orez-line-2) !important; border-radius: 16px !important; color: #e6e6e6 !important;
+  transition: background .2s, border-color .2s;
+}
+html.orez yt-chip-cloud-chip-renderer:hover, html.orez .ytChipShapeChip:hover { background: rgba(255, 255, 255, 0.12) !important; }
+html.orez yt-chip-cloud-chip-renderer[selected], html.orez .ytChipShapeActive { background: #f2f2f2 !important; color: #060607 !important; border-color: #fff !important; }
+html.orez #chips-wrapper, html.orez ytd-feed-filter-chip-bar-renderer { background: rgba(6, 6, 8, 0.82) !important; -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); }
+
+/* ---------- thumbnails: soft corners, they lift and catch light under the mouse */
+html.orez ytd-thumbnail, html.orez a#thumbnail, html.orez yt-thumbnail-view-model, html.orez .yt-lockup-view-model-wiz__content-image, html.orez ytd-playlist-thumbnail {
+  border-radius: 16px !important; transition: transform .35s cubic-bezier(.2, .9, .3, 1.25), box-shadow .35s;
+}
+html.orez ytd-thumbnail img, html.orez yt-image img, html.orez yt-thumbnail-view-model img { border-radius: 16px !important; }
+html.orez ytd-rich-item-renderer:hover ytd-thumbnail, html.orez ytd-rich-item-renderer:hover yt-thumbnail-view-model,
+html.orez ytd-compact-video-renderer:hover ytd-thumbnail, html.orez ytd-video-renderer:hover ytd-thumbnail,
+html.orez yt-lockup-view-model:hover yt-thumbnail-view-model {
+  transform: translateY(-4px) scale(1.012); box-shadow: 0 14px 36px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(255, 255, 255, 0.28);
+}
+html.orez ytd-thumbnail-overlay-time-status-renderer, html.orez .yt-badge-shape--thumbnail-default, html.orez badge-shape.badge-shape-wiz--thumbnail-default {
+  background: rgba(0, 0, 0, 0.62) !important; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); border: 1px solid rgba(255, 255, 255, 0.25); border-radius: 8px !important;
+}
+html.orez ytd-thumbnail-overlay-resume-playback-renderer #progress, html.orez .ytThumbnailOverlayProgressBarHostWatchedProgressBarSegment { background: #f2f2f2 !important; }
+html.orez.orez-red ytd-thumbnail-overlay-resume-playback-renderer #progress, html.orez.orez-red .ytThumbnailOverlayProgressBarHostWatchedProgressBarSegment { background: var(--orez-red) !important; }
+
+/* ---------- the player */
+html.orez ytd-watch-flexy:not([theater]):not([fullscreen]) #player-container-inner #movie_player,
+html.orez ytd-watch-flexy:not([theater]):not([fullscreen]) #ytd-player { border-radius: 18px !important; overflow: hidden; }
+html.orez ytd-watch-flexy:not([fullscreen]) #player-container-outer { filter: drop-shadow(0 18px 40px rgba(0, 0, 0, 0.55)); }
+html.orez .ytp-play-progress, html.orez .ytp-swatch-background-color { background: #f2f2f2 !important; }
+html.orez .ytp-scrubber-button { background: #fff !important; box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.18); }
+html.orez .ytp-load-progress { background: rgba(255, 255, 255, 0.35) !important; }
+html.orez .ytp-progress-list { background: rgba(255, 255, 255, 0.16) !important; }
+/* the red hour: the first five minutes of every hour the bar is the red moon */
+html.orez.orez-red .ytp-play-progress, html.orez.orez-red .ytp-swatch-background-color { background: var(--orez-red) !important; transition: background 1.5s; }
+html.orez.orez-red .ytp-scrubber-button { background: var(--orez-red) !important; box-shadow: 0 0 12px 3px rgba(224, 50, 43, 0.55); }
+html.orez .ytp-chrome-bottom .ytp-time-display, html.orez .ytp-chapter-title { font-variant-numeric: tabular-nums; }
+html.orez .ytp-popup, html.orez .ytp-settings-menu, html.orez .ytp-contextmenu {
+  background: rgba(16, 16, 18, 0.82) !important; -webkit-backdrop-filter: blur(22px); backdrop-filter: blur(22px); border: 1px solid var(--orez-line-2); border-radius: 18px !important;
+}
+html.orez .ytp-tooltip-text, html.orez .ytp-tooltip-bg { border-radius: 10px !important; }
+
+/* ---------- under the video: title, buttons as glass pills */
+html.orez ytd-watch-metadata #title h1 { font-weight: 600; letter-spacing: -0.2px; }
+html.orez .yt-spec-button-shape-next--tonal, html.orez segmented-like-dislike-button-view-model .yt-spec-button-shape-next, html.orez ytd-menu-renderer .yt-spec-button-shape-next--tonal {
+  background: rgba(255, 255, 255, 0.06) !important; border: 1px solid var(--orez-line-2) !important;
+}
+html.orez .yt-spec-button-shape-next--tonal:hover { background: rgba(255, 255, 255, 0.13) !important; }
+html.orez .yt-spec-button-shape-next--filled.yt-spec-button-shape-next--mono { background: #f2f2f2 !important; color: #060607 !important; }
+html.orez ytd-watch-metadata #description, html.orez ytd-text-inline-expander, html.orez #description.ytd-watch-metadata {
+  background: rgba(255, 255, 255, 0.045) !important; border: 1px solid var(--orez-line); border-radius: 18px !important;
+}
+html.orez ytd-comment-thread-renderer { border-bottom: 1px solid rgba(255, 255, 255, 0.05); padding-bottom: 6px; }
+html.orez #author-thumbnail img, html.orez yt-img-shadow { border-radius: 50%; }
+
+/* ---------- Shorts hidden (popup setting) */
+html.orez-noshorts ytd-reel-shelf-renderer, html.orez-noshorts ytd-rich-shelf-renderer[is-shorts],
+html.orez-noshorts ytd-rich-section-renderer:has(ytd-rich-shelf-renderer[is-shorts]),
+html.orez-noshorts grid-shelf-view-model:has(a[href^="/shorts/"]), html.orez-noshorts ytm-shorts-lockup-view-model,
+html.orez-noshorts ytd-guide-entry-renderer:has(a[title="Shorts"]), html.orez-noshorts ytd-mini-guide-entry-renderer[aria-label="Shorts"],
+html.orez-noshorts ytd-video-renderer:has(a[href^="/shorts/"]), html.orez-noshorts ytd-rich-item-renderer:has(a[href^="/shorts/"]),
+html.orez-noshorts ytd-compact-video-renderer:has(a[href^="/shorts/"]), html.orez-noshorts yt-chip-cloud-chip-renderer:has(yt-formatted-string[title="Shorts"]) { display: none !important; }
+
+/* ---------- focus mode (Alt+Z): only what you came for */
+html.orez-focus ytd-watch-flexy #secondary, html.orez-focus ytd-watch-flexy #comments, html.orez-focus ytd-watch-next-secondary-results-renderer,
+html.orez-focus .ytp-endscreen-content, html.orez-focus .ytp-ce-element, html.orez-focus .ytp-suggestion-set, html.orez-focus .ytp-autonav-endscreen-countdown-overlay,
+html.orez-focus ytd-browse[page-subtype="home"] ytd-rich-grid-renderer, html.orez-focus ytd-browse[page-subtype="home"] #chips-wrapper { display: none !important; }
+html.orez-focus ytd-browse[page-subtype="home"]::after {
+  content: "Focus  ·  search for what you came for  (Alt+K)"; display: block; text-align: center; margin-top: 22vh; color: #8d8d92; font: 500 18px/1.4 Roboto, Arial, sans-serif; letter-spacing: 2px;
+}
+
+/* ---------- cinema (Alt+C): the page goes dark around the player */
+.orez-cinema-veil { position: fixed; inset: 0; background: #000; opacity: 0; z-index: 1000; transition: opacity .4s; cursor: zoom-out; }
+.orez-cinema-veil.on { opacity: 0.93; }
+html.orez-cinema #player-container-outer, html.orez-cinema #full-bleed-container, html.orez-cinema #player-full-bleed-container { position: relative; z-index: 1001; }
+
+/* ---------- HUD over the player */
+.orez-hud {
+  position: absolute; left: 50%; top: 9%; transform: translate(-50%, -6px) scale(.94); z-index: 70; pointer-events: none;
+  padding: 9px 20px; border-radius: 22px; color: #fff; font: 600 17px/1 Roboto, Arial, sans-serif; letter-spacing: .5px;
+  background: rgba(10, 10, 12, 0.62); border: 1.5px solid rgba(255, 255, 255, 0.55); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+  opacity: 0; transition: opacity .18s, transform .3s cubic-bezier(.2, .9, .3, 1.3);
+}
+.orez-hud.on { opacity: 1; transform: translate(-50%, 0) scale(1); }
+
+/* ---------- toast */
+.orez-toast {
+  position: fixed; left: 50%; bottom: 34px; transform: translate(-50%, 20px); z-index: 3000; opacity: 0; pointer-events: none;
+  padding: 11px 22px; border-radius: 22px; color: #f2f2f2; font: 500 14px Roboto, Arial, sans-serif;
+  background: rgba(14, 14, 16, 0.8); border: 1px solid rgba(255, 255, 255, 0.4); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px);
+  transition: opacity .2s, transform .35s cubic-bezier(.2, .9, .3, 1.3);
+}
+.orez-toast.on { opacity: 1; transform: translate(-50%, 0); }
+
+/* ---------- glass panels shared by notes and the palette */
+.orez-notes, .orez-pal {
+  color: #f2f2f2; font: 14px/1.45 Roboto, Arial, sans-serif;
+  background: linear-gradient(180deg, rgba(40, 40, 44, 0.86), rgba(8, 8, 10, 0.92));
+  border: 1.5px solid rgba(255, 255, 255, 0.5); -webkit-backdrop-filter: blur(26px) saturate(1.2); backdrop-filter: blur(26px) saturate(1.2);
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.7);
+}
+.orez-notes button, .orez-pal button, .orez-filters button, .orez-draft {
+  font: 500 13px Roboto, Arial, sans-serif; color: #f2f2f2; background: transparent; border: 1.2px solid rgba(255, 255, 255, 0.6); border-radius: 15px; padding: 6px 13px; cursor: pointer;
+}
+.orez-notes button:hover, .orez-filters button:hover, .orez-draft:hover { background: rgba(255, 255, 255, 0.16); }
+
+/* notes drawer */
+.orez-notes {
+  position: fixed; right: 18px; top: 74px; bottom: 18px; width: 360px; z-index: 2500; border-radius: 26px; display: flex; flex-direction: column; padding: 16px;
+  transform: translateX(30px); opacity: 0; transition: transform .38s cubic-bezier(.2, .9, .3, 1.2), opacity .25s;
+}
+.orez-notes.on { transform: none; opacity: 1; }
+.orez-notes-head { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.orez-notes-head b { font-size: 18px; }
+.orez-notes-head span { flex: 1; color: #9a9aa0; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.orez-notes .orez-x { width: 30px; height: 30px; padding: 0; font-size: 17px; }
+.orez-notes-in { width: 100%; box-sizing: border-box; resize: none; background: rgba(255, 255, 255, 0.06); color: #fff; border: 1px solid rgba(255, 255, 255, 0.3); border-radius: 16px; padding: 10px 14px; font: 14px Roboto, Arial, sans-serif; outline: none; }
+.orez-notes-in:focus { border-color: #fff; }
+.orez-notes-list { flex: 1; overflow-y: auto; margin: 12px 0; }
+.orez-note { display: flex; align-items: flex-start; gap: 10px; padding: 9px 4px; border-bottom: 1px solid rgba(255, 255, 255, 0.07); animation: orezIn .35s cubic-bezier(.2, .9, .3, 1.2); }
+.orez-note span { flex: 1; white-space: pre-wrap; }
+.orez-note .orez-t { padding: 3px 9px; font-variant-numeric: tabular-nums; border-radius: 10px; }
+html.orez-red .orez-note .orez-t { border-color: var(--orez-red, #e0322b); color: #ff8a84; }
+.orez-note .orez-del { border: none; padding: 0 6px; opacity: 0; color: #9a9aa0; }
+.orez-note:hover .orez-del { opacity: 1; }
+.orez-empty { color: #8d8d92; padding: 18px 6px; }
+.orez-notes-foot { display: flex; gap: 8px; }
+.orez-notes-foot button:first-child { background: #f2f2f2; color: #060607; border-color: #fff; }
+@keyframes orezIn { from { opacity: 0; transform: translateY(-6px); } }
+
+/* palette */
+.orez-pal-veil { position: fixed; inset: 0; z-index: 2900; background: rgba(0, 0, 0, 0.45); opacity: 0; transition: opacity .2s; }
+.orez-pal-veil.on { opacity: 1; }
+.orez-pal {
+  position: fixed; left: 50%; top: 14vh; width: min(680px, 92vw); z-index: 3000; border-radius: 28px; padding: 12px;
+  transform: translate(-50%, -12px) scale(.96); opacity: 0; transition: transform .32s cubic-bezier(.2, .9, .3, 1.3), opacity .18s;
+}
+.orez-pal.on { transform: translate(-50%, 0) scale(1); opacity: 1; }
+.orez-pal-in { width: 100%; box-sizing: border-box; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.35); border-radius: 20px; padding: 14px 18px; color: #fff; font: 500 17px Roboto, Arial, sans-serif; outline: none; }
+.orez-pal-in::placeholder { color: #8d8d92; font-size: 13px; }
+.orez-pal-list { margin-top: 8px; max-height: 56vh; overflow-y: auto; }
+.orez-pal-item { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 16px; cursor: pointer; }
+.orez-pal-item.sel, .orez-pal-item:hover { background: rgba(255, 255, 255, 0.12); }
+.orez-pal-item.sel { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.4); }
+.orez-pal-item em { font-style: normal; font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase; color: #8d8d92; width: 64px; flex: none; }
+.orez-pal-item span { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.orez-pal-item kbd { font: 12px monospace; color: #bdbdc2; border: 1px solid rgba(255, 255, 255, 0.25); border-radius: 7px; padding: 2px 7px; }
+
+/* search filters */
+.orez-filters { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; padding: 12px 0 14px; }
+.orez-filters i { width: 1px; height: 22px; background: rgba(255, 255, 255, 0.18); margin: 0 6px; }
+.orez-filters .on { background: #f2f2f2; color: #060607; border-color: #fff; }
+.orez-filters.floating { position: fixed; top: 64px; left: 50%; transform: translateX(-50%); z-index: 2000; background: rgba(10, 10, 12, 0.85); border: 1px solid rgba(255, 255, 255, 0.3); border-radius: 22px; padding: 8px 12px; -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); }
+.orez-draft { display: block; margin: 0 0 8px 56px; }

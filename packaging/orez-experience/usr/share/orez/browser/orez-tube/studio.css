@@ -1,0 +1,12 @@
+/* OREZ Tube in YouTube Studio: the snippets button and its menu */
+.orez-snip-btn { position: fixed; z-index: 99999; padding: 7px 14px; border-radius: 16px; color: #fff; cursor: pointer; font: 500 13px Roboto, Arial, sans-serif;
+  background: rgba(12, 12, 14, 0.82); border: 1.5px solid rgba(255, 255, 255, 0.6); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: 0 8px 24px rgba(0,0,0,.45); }
+.orez-snip-btn:hover { background: rgba(40, 40, 44, 0.9); }
+.orez-snip-menu { position: fixed; z-index: 99999; width: 330px; max-height: 60vh; overflow-y: auto; padding: 10px; border-radius: 22px; color: #f2f2f2; font: 13px/1.4 Roboto, Arial, sans-serif;
+  background: linear-gradient(180deg, rgba(40,40,44,.92), rgba(8,8,10,.95)); border: 1.5px solid rgba(255,255,255,.5); -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px); box-shadow: 0 24px 60px rgba(0,0,0,.6); }
+.orez-snip-menu .it { display: flex; gap: 8px; align-items: center; padding: 9px 12px; border-radius: 14px; cursor: pointer; }
+.orez-snip-menu .it:hover { background: rgba(255,255,255,.12); }
+.orez-snip-menu .it b { flex: 1; font-weight: 500; } .orez-snip-menu .it small { color: #8d8d92; }
+.orez-snip-menu .it .del { color: #8d8d92; padding: 0 6px; } .orez-snip-menu .it .del:hover { color: #fff; }
+.orez-snip-menu h4 { margin: 4px 10px 6px; font-size: 11px; letter-spacing: 2px; color: #8d8d92; font-weight: 600; }
+.orez-snip-menu hr { border: none; border-top: 1px solid rgba(255,255,255,.1); margin: 6px 4px; }
