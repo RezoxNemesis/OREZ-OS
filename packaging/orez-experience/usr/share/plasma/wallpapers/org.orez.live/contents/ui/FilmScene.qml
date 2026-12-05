@@ -14,6 +14,8 @@ Rectangle {
     property real moonV: 0.321
     property real p: 0                             // 0 = white film, 1 = red film
     property bool redOn: false
+    property bool asleep: false                    // a window covers the whole screen: the film pauses where it is and goes on later
+    onAsleepChanged: { if (asleep) { white.pause(); red.pause(); } else { if (scene.p < 0.999) { white.play(); } if (red.source != "") { red.play(); } } }
     signal failed()
 
     function wantRed() { var d = new Date(); return scene.filmRed !== "" && (d.getMinutes() < 5 || Date.now() < scene.redUntil); }
@@ -27,8 +29,8 @@ Rectangle {
         loops: MediaPlayer.Infinite
         videoOutput: outW
         onErrorOccurred: function(error, text) { console.warn("OREZ live film:", text); scene.failed() }
-        onSourceChanged: if (source != "" && scene.p < 0.5) play()
-        Component.onCompleted: if (source != "") play()
+        onSourceChanged: if (source != "" && scene.p < 0.5 && !scene.asleep) play()
+        Component.onCompleted: if (source != "" && !scene.asleep) play()
     }
     // ---- red film: loaded only for the hour; it starts where the white one is, so the cat and the petals do not jump
     MediaPlayer {
@@ -42,7 +44,7 @@ Rectangle {
     Timer { id: begin; interval: 350; onTriggered: { fade.to = 1; fade.duration = 9000; fade.restart(); } }
     function toRed() {
         if (scene.filmRed === "" || scene.p > 0.5) { return; }
-        red.synced = false; red.source = scene.filmRed; red.play();
+        red.synced = false; red.source = scene.filmRed; if (!scene.asleep) { red.play(); }
     }
     function toWhite() {
         if (red.source == "" ) { scene.p = 0; return; }
@@ -62,7 +64,7 @@ Rectangle {
     ShaderEffect {
         id: wave
         anchors.fill: parent
-        readonly property bool ok: status !== ShaderEffect.Error
+        readonly property bool ok: status !== ShaderEffect.Error && GraphicsInfo.api !== GraphicsInfo.Software
         visible: ok && scene.p > 0.001 && scene.p < 0.999
         property real progress: scene.p
         property real aspect: width / Math.max(1, height)

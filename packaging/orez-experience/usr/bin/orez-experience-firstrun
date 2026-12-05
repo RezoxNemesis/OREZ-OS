@@ -54,6 +54,17 @@ $(cat /usr/share/orez/glass-fix.js)" 2>&1 | tr '\n' ' ')"
     kwriteconfig6 --file kscreenlockerrc --group Greeter --group Wallpaper --group org.kde.image --group General --key Image file:///usr/share/sddm/themes/orez-glass/bg.jpg
     echo done > "$cfg/lock-3.5.done"
   fi
+  # 3.6: notifications wait while a full-screen app is in front (Plasma's own setting), windows turn a little see-through while you move them,
+  # and the screen dims behind password (administrator) questions. Once; all three are in System Settings (Notifications, Desktop Effects)
+  if [ ! -e "$cfg/focus-3.6.done" ] && command -v kwriteconfig6 >/dev/null 2>&1; then
+    kwriteconfig6 --notify --file plasmanotifyrc --group DoNotDisturb --key WhenFullscreen true
+    kwriteconfig6 --file kwinrc --group Plugins --key translucencyEnabled true
+    for k in Dialogs ActiveWindows Inactive ComboboxPopups Menus DropdownMenus PopupMenus TornOffMenus; do kwriteconfig6 --file kwinrc --group Effect-translucency --key "$k" 100; done
+    kwriteconfig6 --file kwinrc --group Effect-translucency --key MoveResize 82
+    kwriteconfig6 --file kwinrc --group Plugins --key dimscreenEnabled true
+    echo done > "$cfg/focus-3.6.done"
+    "$qd" org.kde.KWin /KWin reconfigure >/dev/null 2>&1
+  fi
   # 3.5: the hour's red moon on the film wallpaper, once the red film is on this PC (orez-livewall redmoon off stops it)
   [ -e "$HOME/.config/orez/redmoon" ] || orez-livewall redmoon on >/dev/null 2>&1 || true
   # notices appear bottom-right; "close to the bell" put them half off the screen beside the small left bar

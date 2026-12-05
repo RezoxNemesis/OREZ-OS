@@ -7,6 +7,15 @@ Item {
     id: s
     property int scene: 1
     property bool running: true
+    // the hour's red moon: a red painting of the same scene spreads out from the moon (same wave as the film), five minutes, then back
+    property bool redMoon: true
+    property real redUntil: 0
+    property real p: 0
+    property bool redOn: false
+    Timer { interval: 1000; running: true; repeat: true; triggeredOnStart: true
+        onTriggered: { var d = new Date(); s.redOn = s.redMoon && picR.status === Image.Ready && (d.getMinutes() < 5 || Date.now() < s.redUntil); } }
+    onRedOnChanged: { fade.to = redOn ? 1 : 0; fade.duration = redOn ? 9000 : 7000; fade.restart(); }
+    NumberAnimation { id: fade; target: s; property: "p"; easing.type: Easing.InOutSine }
     readonly property var scenes: [
         { name: "Sleeping Under the Tree", img: "OREZ-Ink-SleepingUnderTheTree", stars: 46, sky: [0.0, 0.0, 0.62, 0.55], petals: 16, wind: 0.10, mist: 2, mistY: 0.74, flies: 0, glows: [[0.256, 0.172, 0.13]], shoot: true },
         { name: "Moon Tree", img: "OREZ-Ink-MoonTree", stars: 18, sky: [0.0, 0.0, 0.40, 0.30], petals: 20, wind: -0.16, mist: 3, mistY: 0.62, flies: 0, glows: [[0.50, 0.19, 0.16]], shoot: false },
@@ -17,18 +26,32 @@ Item {
     readonly property var sc: scenes[Math.max(1, Math.min(scenes.length, scene)) - 1]
     clip: true
 
-    Image {
+    Item {
         id: pic
         width: parent.width; height: parent.height
-        source: "file:///usr/share/wallpapers/" + s.sc.img + "/contents/images/1920x1080.jpg"
-        fillMode: Image.PreserveAspectCrop; asynchronous: true; smooth: true
         transformOrigin: Item.Center
+        Image { id: picW; anchors.fill: parent; source: "file:///usr/share/wallpapers/" + s.sc.img + "/contents/images/1920x1080.jpg"; fillMode: Image.PreserveAspectCrop; asynchronous: true; smooth: true }
+        Image { id: picR; anchors.fill: parent; source: "file:///usr/share/orez/livewall/red/" + s.sc.img + ".jpg"; fillMode: Image.PreserveAspectCrop; asynchronous: true; smooth: true
+            visible: s.p > 0.001; opacity: wave.ok ? 1 : s.p }
         SequentialAnimation on scale { running: s.running; loops: Animation.Infinite
             NumberAnimation { from: 1.0; to: 1.045; duration: 38000; easing.type: Easing.InOutSine }
             NumberAnimation { from: 1.045; to: 1.0; duration: 38000; easing.type: Easing.InOutSine } }
         SequentialAnimation on x { running: s.running; loops: Animation.Infinite
             NumberAnimation { from: 0; to: -s.width * 0.008; duration: 52000; easing.type: Easing.InOutSine }
             NumberAnimation { from: -s.width * 0.008; to: 0; duration: 52000; easing.type: Easing.InOutSine } }
+    }
+    ShaderEffect {
+        id: wave
+        anchors.fill: pic
+        scale: pic.scale; x: pic.x; transformOrigin: Item.Center
+        readonly property bool ok: status !== ShaderEffect.Error && GraphicsInfo.api !== GraphicsInfo.Software
+        visible: ok && s.p > 0.001 && s.p < 0.999
+        property real progress: s.p
+        property real aspect: width / Math.max(1, height)
+        property point center: Qt.point(s.sc.glows[0][0], s.sc.glows[0][1])
+        property var white: ShaderEffectSource { sourceItem: picW; hideSource: wave.visible }
+        property var red: ShaderEffectSource { sourceItem: picR; hideSource: wave.visible }
+        fragmentShader: "redmoon.frag.qsb"
     }
 
     // a soft breathing glow on the moon and on lamps
@@ -37,9 +60,11 @@ Item {
         Canvas {
             property real r: modelData[2] * s.width
             x: modelData[0] * s.width - r; y: modelData[1] * s.height - r; width: 2 * r; height: 2 * r
+            property bool red: s.p > 0.5
+            onRedChanged: requestPaint()
             onWidthChanged: requestPaint()
-            onPaint: { var c = getContext("2d"); c.reset(); var g = c.createRadialGradient(r, r, r * 0.25, r, r, r);
-                g.addColorStop(0, "rgba(255,255,255,0.34)"); g.addColorStop(0.5, "rgba(255,255,255,0.10)"); g.addColorStop(1, "rgba(255,255,255,0)"); c.fillStyle = g; c.fillRect(0, 0, width, height); }
+            onPaint: { var c = getContext("2d"); c.reset(); var g = c.createRadialGradient(r, r, r * 0.25, r, r, r), k = red ? "255,50,35" : "255,255,255";
+                g.addColorStop(0, "rgba(" + k + ",0.34)"); g.addColorStop(0.5, "rgba(" + k + ",0.10)"); g.addColorStop(1, "rgba(" + k + ",0)"); c.fillStyle = g; c.fillRect(0, 0, width, height); }
             SequentialAnimation on opacity { running: s.running; loops: Animation.Infinite
                 NumberAnimation { from: 0.35; to: 1.0; duration: 3600 + index * 900; easing.type: Easing.InOutSine }
                 NumberAnimation { from: 1.0; to: 0.35; duration: 4200 + index * 700; easing.type: Easing.InOutSine } }
@@ -81,7 +106,7 @@ Item {
             id: petal
             property real r1: Math.random(); property real r2: Math.random(); property real r3: Math.random()
             property real t: 0
-            width: 9 + r3 * 9; height: width * 0.55; radius: height / 2; color: "white"; opacity: 0.55 + r2 * 0.4; antialiasing: true
+            width: 9 + r3 * 9; height: width * 0.55; radius: height / 2; color: (s.p > 0.5 && r3 < 0.5) ? "#ff4a3a" : "white"; Behavior on color { ColorAnimation { duration: 2000 } } opacity: 0.55 + r2 * 0.4; antialiasing: true
             x: (r1 * 1.2 - 0.1) * s.width + s.sc.wind * t * s.width + Math.sin(t * 6.283 * (1.5 + r2 * 2)) * (24 + r3 * 40)
             y: -30 + t * (s.height + 60)
             rotation: t * 360 * (r2 > 0.5 ? 2.2 : -1.7) + r1 * 180

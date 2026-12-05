@@ -8,5 +8,7 @@
     <entry name="Film" type="String"><default></default></entry>
     <entry name="FilmRed" type="String"><default></default></entry>
     <entry name="RedTest" type="String"><default>0</default></entry>
+    <entry name="RedMoon" type="Bool"><default>true</default></entry>
+    <entry name="Touch" type="Bool"><default>true</default></entry>
   </group>
 </kcfg>

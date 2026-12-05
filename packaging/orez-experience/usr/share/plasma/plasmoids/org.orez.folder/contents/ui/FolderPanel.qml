@@ -25,6 +25,13 @@ Item {
         return out;
     }
     function edit(fn) { var l = apps.slice(); fn(l); p.changed(l); }
+    // opening: the glass swells into place and the tiles arrive one after another, each with a small bounce
+    transformOrigin: Item.Top
+    scale: 0.9; opacity: 0
+    Component.onCompleted: openA.start()
+    ParallelAnimation { id: openA
+        NumberAnimation { target: p; property: "scale"; to: 1; duration: 380; easing.type: Easing.OutBack; easing.overshoot: 1.3 }
+        NumberAnimation { target: p; property: "opacity"; to: 1; duration: 240; easing.type: Easing.OutCubic } }
 
     TextInput {
         id: title
@@ -61,6 +68,13 @@ Item {
                 Item {
                     id: cellItem
                     width: p.tile; height: p.tile + 22
+                    opacity: 0; property real lift: 14
+                    transform: Translate { y: cellItem.lift }
+                    SequentialAnimation { running: true
+                        PauseAnimation { duration: 90 + Math.min(500, index * 35) }
+                        ParallelAnimation {
+                            NumberAnimation { target: cellItem; property: "opacity"; to: 1; duration: 260 }
+                            NumberAnimation { target: cellItem; property: "lift"; to: 0; duration: 380; easing.type: Easing.OutBack; easing.overshoot: 1.8 } } }
                     property bool isAdd: modelData.add === true
                     Glass { visible: !cellItem.isAdd; x: 14; y: 4; width: p.tile - 28; height: width; radius: 24; strength: 0.5; hovered: tm.containsMouse }
                     Rectangle { visible: cellItem.isAdd; x: 14; y: 4; width: p.tile - 28; height: width; radius: 24; color: tm.containsMouse ? Qt.rgba(1, 1, 1, 0.10) : "transparent"; border.width: 1.5; border.color: Qt.rgba(1, 1, 1, 0.7)

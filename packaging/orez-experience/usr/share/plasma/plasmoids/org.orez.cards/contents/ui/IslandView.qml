@@ -25,6 +25,7 @@ Item {
     property int chimeLeft: 0                    // seconds the hour chime still shows
     property int lastChime: -1
     property var clock: new Date()
+    property bool redMin: false                  // the first five minutes of the hour: the red moon is up
     signal playerAct(string id, string what, string arg)
     signal timerAct(string what, string arg)
     signal act(string cmd)
@@ -45,8 +46,9 @@ Item {
         interval: 1000; running: true; repeat: true
         onTriggered: {
             i.drift += 1;
-            var d = new Date(); if (d.getMinutes() === 0 && d.getSeconds() < 4 && i.lastChime !== d.getHours()) { i.lastChime = d.getHours(); i.clock = d; i.chimeLeft = 9; i.act("orez-chime play"); }
+            var d = new Date(); if (d.getMinutes() === 0 && d.getSeconds() < 4 && i.lastChime !== d.getHours()) { i.lastChime = d.getHours(); i.clock = d; i.chimeLeft = 9; if (!i.fullscreen) { i.act("orez-chime play"); } }
             if (i.chimeLeft > 0) { i.chimeLeft -= 1; }
+            i.redMin = d.getMinutes() < 5;
             i.pausedFor = (i.main && !i.main.playing) ? i.pausedFor + 1 : 0;
             if (i.announce > 0) { i.announce -= 1; }
             if (i.noteLeft > 0) { i.noteLeft -= 1; }
@@ -73,7 +75,7 @@ Item {
     // What the Island has to say right now, or null. Things that are over step aside by themselves:
     // paused for 20 s -> gone until it plays again; an update note shows 14 s; Creator Mode 8 s.
     readonly property var item: {
-        if (chimeLeft > 0) { var hh = clock.getHours() % 12; if (hh === 0) { hh = 12; } var ap = clock.getHours() < 12 ? "AM" : "PM"; return { kind: "hour", ring: 1, title: '<font color="#ff3b30"><b>' + hh + '</b></font>:00 ' + ap, sub: Qt.formatDate(clock, "dddd, d MMMM"), glyph: "◷", short: hh + ":00" }; }   // on the stroke of every hour, the hour in red
+        if (chimeLeft > 0) { var hh = clock.getHours() % 12; if (hh === 0) { hh = 12; } var ap = clock.getHours() < 12 ? "AM" : "PM"; return { kind: "hour", ring: 1, title: '<font color="#ff3b30"><b>' + hh + '</b></font>:00 ' + ap, sub: "the red moon is up  ·  until " + hh + ":05", glyph: "◐", short: hh + ":00" }; }   // on the stroke of every hour, the hour in red
         if (timer.active === true) { var left = Math.max(0, (timer.left || 0) - drift); return { kind: "timer", ring: timer.total > 0 ? 1 - left / timer.total : 0, title: timer.label || "Timer", sub: fmt(left) + " left", glyph: "⏱", short: fmt(left) }; }
         if (busyFor >= 45) { return { kind: "work", ring: gpu / 100, title: "Heavy work on the GPU", sub: Math.round(gpu) + "% for " + (busyFor >= 120 ? Math.round(busyFor / 60) + " min" : busyFor + " s"), glyph: String(Math.round(gpu)), short: Math.round(gpu) + "%" }; }
         if (main && (main.playing || pausedFor < 20 || expanded)) { return { kind: "media", ring: main.len > 0 ? Math.min(1, posOf(main) / main.len) : 0, title: main.title, sub: (main.artist ? main.artist + "  ·  " : "") + main.app + (main.playing ? "" : "  ·  paused"), glyph: "♪", short: "" }; }
@@ -143,6 +145,16 @@ Item {
         anchors.fill: parent; visible: i.shape === "sliver"
         Rectangle { height: parent.height; width: parent.width * (i.item ? Math.max(0.05, i.item.ring) : 0); radius: height / 2; color: "white"; opacity: 0.92 }
         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { i.woken = 8; i.away = 0; } }
+    }
+    // while the red moon is up, the Island's edge glows red with it
+    Rectangle {
+        anchors.fill: parent; radius: Math.min(i.rad, height / 2); color: "transparent"; border.width: 2; border.color: "#ff3b30"
+        opacity: i.redMin ? redGlow.v : 0
+        Behavior on opacity { NumberAnimation { duration: 1200 } }
+        QtObject { id: redGlow; property real v: 0.45 }
+        SequentialAnimation { running: i.redMin; loops: Animation.Infinite
+            NumberAnimation { target: redGlow; property: "v"; to: 0.95; duration: 1800; easing.type: Easing.InOutSine }
+            NumberAnimation { target: redGlow; property: "v"; to: 0.4; duration: 1800; easing.type: Easing.InOutSine } }
     }
     // something new while it rests: the outline breathes instead of the pill jumping out over your window
     Rectangle {
